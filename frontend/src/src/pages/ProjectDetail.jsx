@@ -1,0 +1,10 @@
+import { Link, useParams } from 'react-router-dom'
+import { projects, initialTasks } from '../data/mockData'
+import { ArrowLeft, Plus, CalendarDays, Users, MoreHorizontal } from 'lucide-react'
+export default function ProjectDetail(){
+ const {id}=useParams(); const p=projects.find(x=>x.id===Number(id))||projects[0]
+ return <><Link to="/" className="back-link"><ArrowLeft size={16}/> Kembali ke proyek</Link><div className="page-heading detail-heading"><div><div className="eyebrow">PROJECT / {p.category.toUpperCase()}</div><h1>{p.name}</h1><p className="muted">{p.desc}</p></div><button className="primary-btn" onClick={()=>alert('Form tambah tugas siap dikembangkan.')}><Plus size={17}/> Tambah Tugas</button></div>
+ <div className="project-summary"><div><span className="muted">Progress keseluruhan</span><h2>{p.progress}%</h2><div className="progress-track wide"><span style={{width:`${p.progress}%`}}/></div></div><div className="summary-item"><CalendarDays/><span><small>Tenggat</small><b>{p.due}</b></span></div><div className="summary-item"><Users/><span><small>Anggota</small><b>{p.members.length} orang</b></span></div><div className="summary-item"><span className="summary-number">{p.tasks}</span><span><small>Total tugas</small><b>{p.done} selesai</b></span></div></div>
+ <div className="section-heading"><div><h2>Daftar tugas</h2><p className="muted">Aktivitas yang perlu diselesaikan dalam proyek ini.</p></div><button className="outline-btn"><MoreHorizontal size={17}/> Opsi</button></div>
+ <div className="task-board">{['Belum mulai','Dikerjakan','Review','Selesai'].map((s,i)=><div className="task-column" key={s}><div className="column-title"><span className={`status-dot dot-${i}`}/>{s}<span className="count-pill">{i===3?2:i===1?2:1}</span></div>{initialTasks.slice(i,i+2).map(t=><div className="kanban-card" key={t.id}><span className="task-tag">{t.priority}</span><b>{t.title}</b><small>{p.name}</small><div className="kanban-foot"><span>{t.due}</span><span className="tiny-avatar t1">{t.assignee.slice(0,2).toUpperCase()}</span></div></div>)}</div>)}</div>
+ </>}

@@ -1,0 +1,5 @@
+import { Link } from 'react-router-dom'
+import { ArrowUpRight, MoreHorizontal, CalendarDays } from 'lucide-react'
+export default function ProjectCard({project}) {
+  return <article className="project-card"><div className="project-card-top"><span className={`project-symbol ${project.color}`}>{project.name.slice(0,1)}</span><button className="icon-button"><MoreHorizontal size={19}/></button></div><Link to={`/project/${project.id}`} className="project-name">{project.name}<ArrowUpRight size={15}/></Link><p className="muted project-desc">{project.desc}</p><div className="progress-label"><span>Progress</span><b>{project.progress}%</b></div><div className="progress-track"><span style={{width:`${project.progress}%`}}/></div><div className="project-card-bottom"><span><CalendarDays size={14}/> {project.due}</span><div className="avatar-stack">{project.members.map((m,i)=><span key={i} className={`tiny-avatar t${i}`}>{m}</span>)}</div></div><div className="project-meta"><span>{project.category}</span><span>{project.done}/{project.tasks} tugas selesai</span></div></article>
+}

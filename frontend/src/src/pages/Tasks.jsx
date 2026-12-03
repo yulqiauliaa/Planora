@@ -1,0 +1,12 @@
+import { useMemo, useState } from 'react'
+import { initialTasks } from '../data/mockData'
+import { Search, Plus, ListFilter } from 'lucide-react'
+export default function Tasks(){
+ const [tasks,setTasks]=useState(initialTasks); const [q,setQ]=useState(''); const [filter,setFilter]=useState('Semua')
+ const shown=useMemo(()=>tasks.filter(t=>(filter==='Semua'||t.status===filter)&&t.title.toLowerCase().includes(q.toLowerCase())),[tasks,q,filter])
+ const change=(id,status)=>setTasks(old=>old.map(t=>t.id===id?{...t,status}:t))
+ return <><div className="page-heading"><div><div className="eyebrow">WORKSPACE / PERSONAL</div><h1>Tugas Saya</h1><p className="muted">Fokus pada langkah berikutnya. Satu per satu, pasti selesai.</p></div><button className="primary-btn" onClick={()=>{const title=prompt('Nama tugas baru:');if(title)setTasks(old=>[{id:Date.now(),title,project:'Personal',status:'Belum mulai',priority:'Sedang',due:'Belum ditentukan',assignee:'Suci'},...old])}}><Plus size={17}/> Tambah Tugas</button></div>
+ <div className="task-highlight"><div><span className="eyebrow">PROGRES MINGGU INI</span><h2>Terus bergerak, kamu hebat!</h2><p>42 tugas sudah diselesaikan bersama tim.</p></div><div className="highlight-number">68<small>%</small></div></div>
+ <div className="section-heading"><div><h2>Semua tugas</h2><p className="muted">{shown.length} tugas ditampilkan</p></div><div className="project-tools"><label className="search-field"><Search size={16}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Cari tugas..."/></label><select className="select-control" value={filter} onChange={e=>setFilter(e.target.value)}><option>Semua</option><option>Belum mulai</option><option>Dikerjakan</option><option>Review</option><option>Selesai</option></select></div></div>
+ <div className="table-wrap"><table><thead><tr><th>Nama Tugas</th><th>Proyek</th><th>Status</th><th>Prioritas</th><th>Tenggat</th><th>Penanggung Jawab</th></tr></thead><tbody>{shown.map(t=><tr key={t.id}><td><b>{t.title}</b></td><td>{t.project}</td><td><select className={`status-select status-${t.status.replace(' ','-')}`} value={t.status} onChange={e=>change(t.id,e.target.value)}><option>Belum mulai</option><option>Dikerjakan</option><option>Review</option><option>Selesai</option></select></td><td><span className={`priority priority-${t.priority}`}>{t.priority}</span></td><td>{t.due}</td><td>{t.assignee}</td></tr>)}</tbody></table>{shown.length===0&&<div className="empty-state">Tugas tidak ditemukan.</div>}</div>
+ </>}
