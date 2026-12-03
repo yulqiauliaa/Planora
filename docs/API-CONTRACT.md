@@ -1,0 +1,290 @@
+# Kontrak API Planora
+
+> **Status:** Baseline kontrak yang direkomendasikan untuk implementasi v1. Endpoint selain `GET /api/health` belum diimplementasikan. Perubahan kontrak perlu disepakati lintas frontend dan backend.
+
+## 1. Dasar dan Tujuan
+
+Kontrak ini menerjemahkan [PRD.md](./PRD.md), [ERD.png](./ERD.png), dan [Use Case Planora.png](./Use%20Case%20Planora.png) menjadi batas integrasi frontend dan backend. API menggunakan REST dan JSON melalui Express; PostgreSQL diakses backend menggunakan Prisma.
+
+### Keputusan dasar
+
+- Prefix endpoint: `/api`. Belum ada versioning URL; perubahan kontrak yang tidak kompatibel perlu disepakati sebelum rilis.
+- Format tanggal dan waktu: ISO 8601 dalam UTC.
+- ID: diperlakukan sebagai nilai opak oleh frontend; frontend tidak boleh mengasumsikan format atau membuat ID sendiri.
+- Role global mengikuti ERD: `PROJECT_MANAGER` dan `TEAM_MEMBER`.
+- Pengguna harus menjadi anggota proyek untuk mengakses data proyek, termasuk pengguna dengan role `PROJECT_MANAGER`.
+- Akun dibuat melalui seed atau proses administrasi tim. Registrasi publik tidak termasuk cakupan v1.
+
+## 2. Autentikasi dan Keamanan
+
+- `POST /api/auth/login` menerima email dan password. Password disimpan di server menggunakan hashing bcrypt dan tidak pernah dikembalikan dalam respons.
+- Login menghasilkan JWT akses dengan masa berlaku **60 menit**. Kirim token pada setiap permintaan terproteksi:
+
+  ```http
+  Authorization: Bearer <accessToken>
+  ```
+
+- Frontend sebaiknya menyimpan access token hanya selama sesi aplikasi dan tidak menyimpannya di `localStorage`.
+- `POST /api/auth/logout` mengakhiri sesi di sisi frontend dengan menghapus token. Karena v1 tidak memakai refresh token atau daftar pencabutan, token yang sudah diterbitkan tetap berlaku sampai kedaluwarsa. Jangan anggap logout sebagai pencabutan token seketika.
+- Semua pemeriksaan autentikasi dan otorisasi wajib dilakukan backend. ID pengguna dari token adalah sumber kebenaran untuk `createdById`, `userId`, dan `changedById`; jangan mempercayai nilai tersebut dari body request.
+- Untuk proyek, tugas, komentar, dan riwayat yang tidak dapat diakses pengguna, balas `404` agar keberadaan resource tidak bocor. Gunakan `403` jika resource dapat diakses tetapi aksi dilarang oleh role.
+- CORS produksi harus membatasi origin ke domain frontend yang disetujui; jangan memakai konfigurasi origin terbuka.
+
+## 3. Role dan Hak Akses
+
+| Aksi | Project manager | Anggota tim |
+|---|---:|---:|
+| Melihat proyek, tugas, komentar, dan progres proyek yang diikuti | Ya | Ya |
+| Membuat proyek; pembuat otomatis menjadi anggota proyek | Ya | Tidak |
+| Mengubah atau mengarsipkan proyek | Ya, jika anggota proyek | Tidak |
+| Melihat dan mengelola anggota proyek | Ya, jika anggota proyek | Melihat daftar anggota |
+| Membuat, mengubah detail, menghapus, dan menetapkan penanggung jawab tugas | Ya, jika anggota proyek | Tidak |
+| Mengubah status tugas | Semua tugas dalam proyek yang diikuti | Hanya tugas yang ditugaskan kepadanya |
+| Membaca riwayat status | Ya, jika anggota proyek | Ya, jika anggota proyek |
+| Membuat komentar pada tugas atau proyek | Ya, jika anggota proyek | Ya, jika anggota proyek |
+| Mengubah atau menghapus komentar | Hanya komentar sendiri | Hanya komentar sendiri |
+| Mencari pengguna untuk ditambahkan ke proyek | Ya | Tidak |
+
+Pengguna dengan role `PROJECT_MANAGER` tetap harus terdaftar sebagai anggota pada proyek terkait. Pengguna yang akan ditambahkan ke proyek harus memiliki akun. Penghapusan anggota yang masih memiliki tugas aktif sebagai penanggung jawab ditolak dengan `409 Conflict`; tugas perlu ditugaskan ulang terlebih dahulu.
+
+## 4. Aturan Umum Endpoint
+
+### Respons sukses
+
+- `200 OK`: membaca atau mengubah resource.
+- `201 Created`: membuat resource; respons menyertakan resource baru.
+- `204 No Content`: logout atau menghapus resource; tidak ada response body.
+- Daftar menggunakan format:
+
+  ```json
+  {
+    "data": [],
+    "meta": {
+      "page": 1,
+      "limit": 20,
+      "total": 0
+    }
+  }
+  ```
+
+- Resource tunggal menggunakan `{ "data": { ... } }`.
+- Parameter daftar: `page` (default `1`), `limit` (default `20`, maksimum `100`), dan `search` bila pencarian tersedia.
+- `search` tidak peka huruf besar/kecil. Filter tanggal menerima ISO 8601 UTC; `dueBefore`, `dueAfter`, `from`, dan `to` bersifat inklusif.
+
+### Respons error
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request tidak valid.",
+    "details": []
+  }
+}
+```
+
+`details` boleh dihilangkan jika tidak ada rincian aman untuk ditampilkan. Jika ada, gunakan daftar `{ "field": "...", "message": "..." }`. Jangan mengirim stack trace, password, token, atau detail internal server.
+
+| HTTP | Penggunaan |
+|---|---|
+| `400 Bad Request` | Body, parameter, enum, atau format tanggal tidak valid. |
+| `401 Unauthorized` | Token tidak ada, tidak valid, atau kedaluwarsa; atau kredensial login salah. |
+| `403 Forbidden` | Pengguna terautentikasi tetapi role tidak mengizinkan aksi. |
+| `404 Not Found` | Resource tidak ada atau pengguna tidak memiliki akses ke proyeknya. |
+| `409 Conflict` | Duplikasi atau perubahan bertentangan dengan keadaan resource, misalnya email sudah terdaftar atau anggota masih memiliki tugas aktif. |
+| `500 Internal Server Error` | Kegagalan tak terduga; respons tidak memuat detail internal. |
+
+## 5. Endpoint
+
+Semua endpoint memerlukan JWT kecuali `POST /api/auth/login` dan `GET /api/health`.
+
+### Autentikasi dan dashboard
+
+| Method dan path | Hak akses | Request dan hasil |
+|---|---|---|
+| `GET /api/health` | Publik | Health check sederhana; tidak mengembalikan konfigurasi atau rahasia. Sudah tersedia pada backend awal. |
+| `POST /api/auth/login` | Publik | Body `{ "email": "...", "password": "..." }`; hasil access token dan profil pengguna. |
+| `GET /api/auth/me` | Semua pengguna login | Profil pengguna dan role dari token terkini. |
+| `POST /api/auth/logout` | Semua pengguna login | Mengakhiri sesi di frontend; balas `204`. Token tetap berlaku sampai kedaluwarsa sesuai kebijakan v1. |
+| `GET /api/dashboard` | Semua pengguna login | Ringkasan proyek yang dapat diakses, tugas yang ditugaskan ke pengguna, tugas terlambat, dan progres ringkas. |
+
+### Proyek dan anggota
+
+| Method dan path | Hak akses | Request dan hasil |
+|---|---|---|
+| `GET /api/projects` | Semua pengguna login | Daftar proyek tempat pengguna menjadi anggota; mendukung `page`, `limit`, `search`. |
+| `POST /api/projects` | `PROJECT_MANAGER` | Body `{ "name": "...", "description": "..." }`; pembuat otomatis menjadi anggota. Balas `201`. |
+| `GET /api/projects/:projectId` | Anggota proyek | Detail proyek. |
+| `PATCH /api/projects/:projectId` | `PROJECT_MANAGER` anggota proyek | Perbarui `name` dan/atau `description`. |
+| `DELETE /api/projects/:projectId` | `PROJECT_MANAGER` anggota proyek | Arsipkan proyek dengan mengisi `deletedAt`; balas `204`. Data anggota, tugas, komentar, dan riwayat dipertahankan. |
+| `GET /api/projects/:projectId/members` | Anggota proyek | Daftar anggota proyek. |
+| `GET /api/projects/:projectId/member-candidates?search=...` | `PROJECT_MANAGER` anggota proyek | Cari akun yang belum menjadi anggota; hanya mengembalikan ID, nama, email, dan role, tidak termasuk password atau data autentikasi. |
+| `POST /api/projects/:projectId/members` | `PROJECT_MANAGER` anggota proyek | Body `{ "userId": "..." }`; menambahkan anggota. Duplikasi balas `409`; balas `201` jika berhasil. |
+| `DELETE /api/projects/:projectId/members/:userId` | `PROJECT_MANAGER` anggota proyek | Hapus keanggotaan. Ditolak `409` jika masih ada tugas aktif yang ditugaskan kepada pengguna. |
+
+### Tugas dan status
+
+| Method dan path | Hak akses | Request dan hasil |
+|---|---|---|
+| `GET /api/projects/:projectId/tasks` | Anggota proyek | Daftar tugas; filter opsional `search`, `status`, `priority`, `assigneeId`, `dueBefore`, `dueAfter`, `page`, `limit`. |
+| `POST /api/projects/:projectId/tasks` | `PROJECT_MANAGER` anggota proyek | Body berisi `title` dan opsional `description`, `priority`, `deadline`, `assigneeId`. Status awal server adalah `TODO`; penanggung jawab harus anggota proyek. Balas `201`. |
+| `GET /api/tasks/:taskId` | Anggota proyek terkait | Detail tugas. |
+| `PATCH /api/tasks/:taskId` | `PROJECT_MANAGER` anggota proyek | Ubah `title`, `description`, `priority`, `deadline`, atau `assigneeId`. Hanya field yang dikirim yang diubah; kirim `assigneeId: null` untuk menghapus penugasan. |
+| `PATCH /api/tasks/:taskId/status` | `PROJECT_MANAGER` anggota proyek atau anggota yang ditugaskan | Body `{ "status": "IN_PROGRESS" }`. Perubahan status dan pencatatan `TaskStatusLog` harus atomik. |
+| `DELETE /api/tasks/:taskId` | `PROJECT_MANAGER` anggota proyek | Arsipkan tugas dengan mengisi `deletedAt`; balas `204`. Komentar dan riwayat status dipertahankan. |
+
+Enum v1:
+
+- `status`: `TODO`, `IN_PROGRESS`, `DONE`.
+- `priority`: `LOW`, `MEDIUM`, `HIGH`.
+- Perubahan status yang diizinkan: `TODO` → `IN_PROGRESS`; `IN_PROGRESS` → `TODO` atau `DONE`; `DONE` → `IN_PROGRESS` untuk membuka kembali tugas.
+- Saat tugas dibuat dengan status awal `TODO`, belum ada perubahan status yang perlu dicatat. Setiap transisi setelah pembuatan wajib menulis status lama, status baru, pengguna pengubah, dan waktu perubahan ke `TaskStatusLog` dalam transaksi yang sama.
+
+### Komentar dan riwayat
+
+| Method dan path | Hak akses | Request dan hasil |
+|---|---|---|
+| `GET /api/tasks/:taskId/comments` | Anggota proyek terkait | Daftar komentar tugas; mendukung `page` dan `limit`. |
+| `POST /api/tasks/:taskId/comments` | Anggota proyek terkait | Body `{ "content": "..." }`; pembuat berasal dari token. Balas `201`. |
+| `PATCH /api/tasks/:taskId/comments/:commentId` | Pembuat komentar | Body `{ "content": "..." }`; anggota proyek lain menerima `403`. |
+| `DELETE /api/tasks/:taskId/comments/:commentId` | Pembuat komentar | Hapus komentar; balas `204`. |
+| `GET /api/projects/:projectId/comments` | Anggota proyek | Daftar komentar proyek; mendukung `page` dan `limit`. |
+| `POST /api/projects/:projectId/comments` | Anggota proyek | Body `{ "content": "..." }`; pembuat berasal dari token. Balas `201`. |
+| `PATCH /api/projects/:projectId/comments/:commentId` | Pembuat komentar | Body `{ "content": "..." }`; anggota proyek lain menerima `403`. |
+| `DELETE /api/projects/:projectId/comments/:commentId` | Pembuat komentar | Hapus komentar; balas `204`. |
+| `GET /api/projects/:projectId/task-status-history` | Anggota proyek | Riwayat perubahan status untuk proyek; filter opsional `taskId`, `changedById`, `from`, `to`, `page`, `limit`. |
+
+PRD meminta komentar pada tugas dan proyek. ERD saat ini hanya memodelkan `TaskComment`, sedangkan use case hanya memodelkan komentar tugas. Untuk memenuhi PRD tanpa relasi polimorfik yang mengurangi integritas foreign key, kontrak ini menetapkan entitas `ProjectComment` terpisah. ERD dan use case perlu diperbarui agar mencerminkan endpoint komentar proyek.
+
+### Progres dan laporan
+
+| Method dan path | Hak akses | Request dan hasil |
+|---|---|---|
+| `GET /api/projects/:projectId/progress` | Anggota proyek | Ringkasan jumlah tugas per status, tugas terlambat, dan penyelesaian per hari; filter tanggal opsional `from` dan `to`. |
+
+Tanggal penyelesaian per hari dihitung dari `TaskStatusLog` saat `newStatus` menjadi `DONE`; jangan menyimpulkan tanggal selesai hanya dari `Task.updatedAt`.
+
+Metrik progres menghitung tugas yang tidak diarsipkan. Tugas terlambat adalah tugas dengan `deadline` sebelum waktu saat ini dan status bukan `DONE`. Grafik penyelesaian menghitung transisi ke `DONE` per hari; jika tugas dibuka kembali lalu diselesaikan lagi, transisi penyelesaian baru juga dihitung.
+
+## 6. DTO Utama
+
+DTO berikut adalah bentuk kontrak; server tidak boleh mengembalikan `password` atau hash password.
+
+### Login
+
+```json
+{
+  "email": "anggota@example.test",
+  "password": "..."
+}
+```
+
+Respons `200`:
+
+```json
+{
+  "data": {
+    "accessToken": "<jwt>",
+    "tokenType": "Bearer",
+    "expiresIn": 3600,
+    "user": {
+      "id": "<id>",
+      "name": "Nama Anggota",
+      "email": "anggota@example.test",
+      "role": "TEAM_MEMBER"
+    }
+  }
+}
+```
+
+### Status tugas
+
+```json
+{
+  "status": "IN_PROGRESS"
+}
+```
+
+### Resource proyek dan tugas
+
+Respons proyek mengikuti bentuk berikut; `createdById`, `createdAt`, dan `updatedAt` hanya diisi server:
+
+```json
+{
+  "data": {
+    "id": "<id>",
+    "name": "Website Planora",
+    "description": "Proyek tugas besar",
+    "createdById": "<userId>",
+    "createdAt": "2026-12-03T10:00:00.000Z",
+    "updatedAt": "2026-12-03T10:00:00.000Z"
+  }
+}
+```
+
+Respons tugas memuat `projectId`, `title`, `description`, `priority`, `status`, `deadline`, `assigneeId`, `createdAt`, dan `updatedAt`. `deadline` dan `assigneeId` boleh `null`. Respons anggota memuat data profil publik dan `joinedAt`; respons komentar memuat ID resource induk, `userId`, isi, dan waktu pembuatan/perubahan. Respons riwayat status memuat `taskId`, `changedById`, `oldStatus`, `newStatus`, dan `changedAt`.
+
+`description` boleh `null`. Tanggal deadline dikirim sebagai ISO 8601 UTC. Server tidak menerima `id`, `createdAt`, `updatedAt`, `createdById`, `userId`, `joinedAt`, `changedById`, atau `changedAt` sebagai nilai yang dapat ditetapkan klien.
+
+### Komentar
+
+```json
+{
+  "content": "Tugas sedang dikerjakan."
+}
+```
+
+Field ID pengguna dan waktu pembuatan/perubahan pada respons ditetapkan server. Nama properti respons mengikuti nama field pada ERD dan perlu dijaga konsisten oleh backend.
+
+## 7. Validasi dan Integritas Data
+
+- Backend memvalidasi body, query, parameter path, role, dan hubungan antar-resource. Input yang tidak valid menghasilkan `400`.
+- `email` pengguna harus unik; pasangan `projectId` dan `userId` pada keanggotaan proyek harus unik. Konflik menghasilkan `409`.
+- `assigneeId` hanya boleh menunjuk anggota proyek terkait.
+- Setiap resource selain health check harus diverifikasi terhadap keanggotaan proyek sebelum dibaca atau diubah.
+- Proyek baru dan keanggotaan pembuat dibuat secara atomik.
+- Perubahan status tugas dan penulisan riwayat status dilakukan atomik menggunakan transaksi Prisma.
+- Penghapusan proyek dan tugas adalah pengarsipan (`deletedAt`), bukan penghapusan fisik. Endpoint daftar/detail standar tidak menampilkan resource yang diarsipkan; data turunan dan log tetap tersedia untuk audit.
+- Komentar pada proyek/tugas yang diarsipkan tidak dapat ditambah atau diubah melalui endpoint standar.
+
+## 8. Alur Utama: Mengubah Status Tugas
+
+<!-- mermaid-checked: every participant uses `participant Id as "Label"`, no \n in aliases/messages/notes, every alt/opt/loop closed by end, no `:` inside any alias -->
+```mermaid
+sequenceDiagram
+    participant Client as "React Client"
+    participant API as "Express API"
+    participant Auth as "JWT Middleware"
+    participant Handler as "Task Handler"
+    participant DB as "PostgreSQL"
+
+    Client->>API: PATCH /api/tasks/taskId/status
+    API->>Auth: Verify Bearer JWT
+    alt Token invalid or expired
+        Auth-->>API: Reject request
+        API-->>Client: 401 Unauthorized
+    else Token valid
+        Auth-->>API: Attach user identity and role
+        API->>Handler: Validate status transition
+        Handler->>DB: Check project membership and task assignment
+        DB-->>Handler: Access check result
+        alt User is not allowed
+            Handler-->>API: Reject action
+            API-->>Client: 403 Forbidden or 404 Not Found
+        else User is allowed
+            Handler->>DB: Update task and insert status log in one transaction
+            DB-->>Handler: Commit updated task and log
+            Handler-->>API: Return task DTO
+            API-->>Client: 200 OK with task data
+        end
+    end
+```
+
+## 9. Implementasi Saat Ini dan Langkah Berikutnya
+
+- Backend saat ini hanya mengimplementasikan `GET /api/health` di `backend/src/server.ts`.
+- Endpoint autentikasi, proyek, tugas, anggota, komentar, dashboard, dan laporan pada dokumen ini adalah kontrak target; belum tersedia di server.
+- ERD perlu menetapkan enum `User.role` (`PROJECT_MANAGER`, `TEAM_MEMBER`), enum status (`TODO`, `IN_PROGRESS`, `DONE`), enum prioritas (`LOW`, `MEDIUM`, `HIGH`), constraint unik untuk email dan pasangan anggota-proyek, serta `deletedAt` nullable pada `Project` dan `Task`.
+- Tambahkan `ProjectComment` ke ERD untuk memenuhi ketentuan komentar proyek pada PRD. Perbarui use case agar memuat lihat/tambah/ubah/hapus komentar proyek.
+- Tambahkan `updatedAt` pada model komentar jika komentar dapat diedit; perubahan status tetap tercatat di `TaskStatusLog`.
+- `personal-docs/` diabaikan Git pada repository saat ini. Setelah tim menyetujui kontrak, salin dokumen final ke dokumentasi bersama yang dilacak Git agar frontend, backend, QA, dan PM memakai acuan yang sama.
