@@ -4,19 +4,34 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+<<<<<<< Updated upstream
   "dev": "tsx watch src/server.ts",
   "build": "tsc",
   "start": "node dist/server.js"
 },
+=======
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "test": "tsx --test src/lib/validation.test.ts",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts"
+  },
+>>>>>>> Stashed changes
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+<<<<<<< Updated upstream
     "@fastify/cors": "^11.4.3",
     "@fastify/jwt": "^10.2.9",
     "@fastify/swagger": "^9.9.5",
     "@fastify/swagger-ui": "^6.1.5",
+=======
+    "@prisma/client": "^6.19.3",
+>>>>>>> Stashed changes
     "bcrypt": "^6.0.0",
     "dotenv": "^18.0.10",
     "fastify": "^5.12.8"
@@ -27,5 +42,11 @@
     "prisma": "^6.19.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "deepmerge-ts": "8.0.0",
+    "effect": "3.22.1",
+    "glob": "14.0.6",
+    "minimatch": "11.0.8"
   }
 }
