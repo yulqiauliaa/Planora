@@ -1,0 +1,414 @@
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+
+button:disabled {
+  opacity: 0.58;
+}
+
+.route-state {
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+}
+
+.route-state h1,
+.route-state p {
+  margin: 0;
+}
+
+.route-state h1 {
+  font: 800 24px Manrope, sans-serif;
+}
+
+.route-state p {
+  max-width: 440px;
+  color: #737b6e;
+  font-size: 13px;
+}
+
+.route-state-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.auth-error {
+  margin: 0 0 15px;
+  padding: 10px 12px;
+  border: 1px solid #f0c8c3;
+  border-radius: 7px;
+  background: #fff3f1;
+  color: #a13d34;
+  font-size: 11px;
+}
+
+.auth-account-note,
+.action-note,
+.data-note,
+.settings-unavailable {
+  color: #777f72;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.auth-account-note {
+  margin: 18px 0 0;
+  text-align: center;
+}
+
+.action-note {
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: #f3f6ed;
+}
+
+.pending-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.filter-select-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #858d80;
+}
+
+.status-label {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #f0f2ed;
+  color: #737b6e;
+  font-size: 9px;
+}
+
+.status-DONE {
+  background: #e8f4dd;
+  color: #5d803f;
+}
+
+.status-IN_PROGRESS {
+  background: #fff2d9;
+  color: #9d7632;
+}
+
+.status-TODO {
+  background: #edf0f4;
+  color: #667383;
+}
+
+.priority-HIGH {
+  color: #c17a69;
+}
+
+.priority-MEDIUM {
+  color: #b18b46;
+}
+
+.priority-LOW {
+  color: #7e9e68;
+}
+
+.status-dot-TODO {
+  background: #aeb5a8;
+}
+
+.status-dot-IN_PROGRESS {
+  background: #d4b46c;
+}
+
+.status-dot-DONE {
+  background: #91b96b;
+}
+
+.column-empty,
+.calendar-empty {
+  color: #92988e;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.calendar-empty {
+  margin: 0;
+}
+
+.data-note {
+  margin: 12px 0 0;
+}
+
+.settings-unavailable {
+  margin: 0;
+  padding: 12px;
+  border-radius: 7px;
+  background: #f3f6ed;
+}
+
+.settings-unavailable .toggle-row {
+  color: #8d9487;
+}
+
+.auth-switch-link {
+  display: block;
+  margin-top: 10px;
+  color: #68735d;
+  font-size: 11px;
+  text-align: center;
+}
+
+.project-member-count,
+.task-card-actions,
+.project-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.task-board {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.calendar-day {
+  position: relative;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid #eff1ec;
+  border-right: 1px solid #eff1ec;
+  border-radius: 0;
+  background: #fff;
+  text-align: left;
+}
+
+.calendar-day.selected {
+  background: #f3f7ec;
+}
+
+.calendar-task-dot {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8da969;
+}
+
+.calendar-task {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  font-size: 10px;
+}
+
+.calendar-task small {
+  color: #858d80;
+  font-size: 8px;
+}
+
+.upcoming-title {
+  padding-top: 15px;
+  border-top: 1px solid #eff1ec;
+}
+
+.project-member-count {
+  color: #858d80;
+  font-size: 10px;
+}
+
+.project-picker {
+  max-width: 420px;
+}
+
+.member-search-form,
+.candidate-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.member-search-form {
+  margin: 18px 0;
+}
+
+.member-search-form .search-field {
+  flex: 1;
+}
+
+.candidate-list {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.candidate-row {
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid #e8ebdf;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.candidate-row small {
+  display: block;
+  margin-top: 3px;
+  color: #858d80;
+}
+
+.task-create summary,
+.task-edit summary,
+.task-comments summary,
+.project-actions details summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.task-create summary::-webkit-details-marker,
+.task-edit summary::-webkit-details-marker,
+.task-comments summary::-webkit-details-marker,
+.project-actions details summary::-webkit-details-marker {
+  display: none;
+}
+
+.task-create-form,
+.inline-edit-form {
+  display: grid;
+  gap: 10px;
+}
+
+.task-create-form {
+  margin-top: 12px;
+}
+
+.task-create-form .form-label,
+.inline-edit-form .form-label {
+  margin: 0;
+}
+
+.task-edit,
+.task-comments {
+  margin-top: 10px;
+  color: #697264;
+  font-size: 10px;
+}
+
+.task-edit summary,
+.task-comments summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 0;
+}
+
+.inline-edit-form {
+  margin-top: 8px;
+}
+
+.inline-edit-form .form-label {
+  color: #737b6e;
+}
+
+.project-actions {
+  flex-wrap: wrap;
+}
+
+.danger-btn {
+  color: #a13d34;
+}
+
+.project-comments {
+  margin-top: 28px;
+  padding: 18px;
+  border: 1px solid #e8ebdf;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.project-comments .section-heading {
+  margin-bottom: 12px;
+}
+
+.project-comments h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.comment-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.comment-form textarea,
+.comment-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.comment-form textarea {
+  resize: vertical;
+}
+
+.comment-form.compact {
+  margin: 8px 0 0;
+}
+
+.comment-list {
+  display: grid;
+  gap: 9px;
+}
+
+.comment-item {
+  padding: 10px;
+  border-radius: 7px;
+  background: #f7f8f4;
+}
+
+.comment-item div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.comment-item small {
+  color: #858d80;
+}
+
+.comment-item p {
+  margin: 6px 0;
+  color: #545d4d;
+  white-space: pre-wrap;
+}
+
+.comment-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a13d34;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .member-search-form,
+  .comment-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
