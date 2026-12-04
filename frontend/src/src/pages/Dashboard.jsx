@@ -1,19 +1,110 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, FolderKanban, CheckCircle2, Clock3, Users, Search, SlidersHorizontal } from 'lucide-react'
-import { projects, initialTasks } from '../data/mockData'
+import { CheckCircle2, Clock3, FolderKanban, Plus, Search, SlidersHorizontal, Users } from 'lucide-react'
 import ProjectCard from '../components/ProjectCard'
-export default function Dashboard(){
- const [query,setQuery]=useState(''); const [category,setCategory]=useState('Semua')
- const categories=['Semua','Design','Development','Branding','Marketing','Research']
- const filtered=useMemo(()=>projects.filter(p=>(category==='Semua'||p.category===category)&&p.name.toLowerCase().includes(query.toLowerCase())),[query,category])
- return <><div className="page-heading"><div><div className="eyebrow">RABU, 3 DESEMBER 2026</div><h1>Daftar Proyek</h1><p className="muted">Pantau semua pekerjaan dan capai tujuan bersama tim.</p></div><Link className="primary-btn" to="/project/new"><Plus size={17}/> Proyek Baru</Link></div>
- <section className="stats-grid"><Stat icon={FolderKanban} label="Total Proyek" value="06" note="+2 dari bulan lalu" tone="lavender"/><Stat icon={CheckCircle2} label="Tugas Selesai" value="42" note="Dari 83 tugas" tone="mint"/><Stat icon={Clock3} label="Dalam Proses" value="18" note="Tetap semangat!" tone="cream"/><Stat icon={Users} label="Anggota Tim" value="04" note="Kolaborasi aktif" tone="bluewash"/></section>
- <div className="section-heading"><div><h2>Proyek kamu <span className="count-pill">{filtered.length}</span></h2><p className="muted">Semua proyek yang sedang kamu kelola.</p></div><div className="project-tools"><label className="search-field"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Cari proyek..."/></label><button className="outline-btn" onClick={()=>{setCategory('Semua');setQuery('')}}><SlidersHorizontal size={15}/> Reset</button></div></div>
- <div className="filter-row">{categories.map(c=><button key={c} className={category===c?'filter-chip selected':'filter-chip'} onClick={()=>setCategory(c)}>{c}</button>)}</div>
- <div className="project-grid">{filtered.map(p=><ProjectCard key={p.id} project={p}/>)}</div>
- {filtered.length===0&&<div className="empty-state">Tidak ada proyek yang cocok dengan pencarianmu.</div>}
- <div className="bottom-note"><span className="note-spark">✦</span><div><b>Kerja tim, lebih terarah.</b><p>Ruang kerja yang rapi membantu ide besar jadi nyata. Terus lanjutkan progresmu!</p></div></div>
- </>
+import { useAuth } from '../auth/AuthContext'
+import api from '../lib/api'
+import { getApiErrorMessage } from '../lib/apiHelpers'
+
+export default function Dashboard() {
+  const [query, setQuery] = useState('')
+  const [projects, setProjects] = useState([])
+  const [stats, setStats] = useState(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+  const { user } = useAuth()
+  const filteredProjects = useMemo(() => projects.filter((project) => (
+    project.name.toLowerCase().includes(query.toLowerCase())
+  )), [projects, query])
+
+  useEffect(() => {
+    let active = true
+    Promise.all([api.get('/projects'), api.get('/dashboard')])
+      .then(([projectResponse, dashboardResponse]) => {
+        if (!active) return
+        setProjects(projectResponse.data.data)
+        setStats(dashboardResponse.data.data.stats)
+      })
+      .catch((requestError) => {
+        if (active) setError(getApiErrorMessage(requestError, 'Data proyek gagal dimuat.'))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => { active = false }
+  }, [])
+
+  const today = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date())
+  const memberCount = projects.reduce((count, project) => count + (project._count?.members ?? 0), 0)
+
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <div className="eyebrow">{today}</div>
+          <h1>Daftar Proyek</h1>
+          <p className="muted">Pantau semua pekerjaan dan capai tujuan bersama tim.</p>
+        </div>
+        {user?.role === 'PROJECT_MANAGER' && (
+          <Link className="primary-btn" to="/project/new"><Plus size={17} /> Proyek Baru</Link>
+        )}
+      </div>
+
+      <section className="stats-grid">
+        <Stat icon={FolderKanban} label="Total Proyek" value={stats?.totalProjects ?? '—'} note="Proyek yang kamu ikuti" tone="lavender" />
+        <Stat icon={CheckCircle2} label="Tugas Selesai" value={stats?.completedTasks ?? '—'} note={`Dari ${stats?.totalTasks ?? '—'} tugas`} tone="mint" />
+        <Stat icon={Clock3} label="Dalam Proses" value={stats?.inProgressTasks ?? '—'} note="Semua proyek yang diikuti" tone="cream" />
+        <Stat icon={Users} label="Anggota Tim" value={memberCount} note="Total keanggotaan proyek" tone="bluewash" />
+      </section>
+
+      <div className="section-heading">
+        <div>
+          <h2>Proyek kamu <span className="count-pill">{filteredProjects.length}</span></h2>
+          <p className="muted">Semua proyek yang dapat kamu akses.</p>
+        </div>
+        <div className="project-tools">
+          <label className="search-field">
+            <Search size={16} />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari proyek..." />
+          </label>
+          <button type="button" className="outline-btn" onClick={() => setQuery('')}>
+            <SlidersHorizontal size={15} /> Reset
+          </button>
+        </div>
+      </div>
+
+      {error && <p className="auth-error" role="alert">{error}</p>}
+      {loading && <p className="data-note" role="status">Memuat proyek...</p>}
+      {!loading && !error && (
+        <>
+          <div className="project-grid">
+            {filteredProjects.map((project, index) => (
+              <ProjectCard key={project.id} project={project} index={index} />
+            ))}
+          </div>
+          {filteredProjects.length === 0 && (
+            <div className="empty-state">
+              {query ? 'Tidak ada proyek yang cocok dengan pencarianmu.' : 'Kamu belum tergabung dalam proyek.'}
+            </div>
+          )}
+        </>
+      )}
+    </>
+  )
 }
-function Stat({icon:Icon,label,value,note,tone}){return <div className="stat-card"><div className={`stat-icon ${tone}`}><Icon size={18}/></div><span className="stat-label">{label}</span><strong>{value}</strong><small>{note}</small></div>}
+
+function Stat({ icon: Icon, label, value, note, tone }) {
+  return (
+    <div className="stat-card">
+      <div className={`stat-icon ${tone}`}><Icon size={18} /></div>
+      <span className="stat-label">{label}</span>
+      <strong>{value}</strong>
+      <small>{note}</small>
+    </div>
+  )
+}
