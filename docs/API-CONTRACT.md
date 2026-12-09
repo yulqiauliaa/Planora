@@ -1,6 +1,6 @@
 # Kontrak API Planora
 
-> **Status:** Baseline kontrak yang direkomendasikan untuk implementasi v1. Endpoint selain `GET /api/health` belum diimplementasikan. Perubahan kontrak perlu disepakati lintas frontend dan backend.
+> **Status:** Kontrak API v1 untuk implementasi frontend dan backend. Perubahan kontrak perlu disepakati lintas frontend dan backend.
 
 ## 1. Dasar dan Tujuan
 
@@ -13,11 +13,12 @@ Kontrak ini menerjemahkan [PRD.md](./PRD.md), [ERD.png](./ERD.png), dan [Use Cas
 - ID: diperlakukan sebagai nilai opak oleh frontend; frontend tidak boleh mengasumsikan format atau membuat ID sendiri.
 - Role global mengikuti ERD: `PROJECT_MANAGER` dan `TEAM_MEMBER`.
 - Pengguna harus menjadi anggota proyek untuk mengakses data proyek, termasuk pengguna dengan role `PROJECT_MANAGER`.
-- Akun dibuat melalui seed atau proses administrasi tim. Registrasi publik tidak termasuk cakupan v1.
+- Registrasi publik membuat akun dengan role `TEAM_MEMBER`; akun `PROJECT_MANAGER` dibuat melalui seed atau proses administrasi tim.
 
 ## 2. Autentikasi dan Keamanan
 
 - `POST /api/auth/login` menerima email dan password. Password disimpan di server menggunakan hashing bcrypt dan tidak pernah dikembalikan dalam respons.
+- `POST /api/auth/register` menerima nama, email, dan password; role akun baru selalu `TEAM_MEMBER`.
 - Login menghasilkan JWT akses dengan masa berlaku **60 menit**. Kirim token pada setiap permintaan terproteksi:
 
   ```http
@@ -96,13 +97,14 @@ Pengguna dengan role `PROJECT_MANAGER` tetap harus terdaftar sebagai anggota pad
 
 ## 5. Endpoint
 
-Semua endpoint memerlukan JWT kecuali `POST /api/auth/login` dan `GET /api/health`.
+Semua endpoint memerlukan JWT kecuali `POST /api/auth/register`, `POST /api/auth/login`, dan `GET /api/health`.
 
 ### Autentikasi dan dashboard
 
 | Method dan path | Hak akses | Request dan hasil |
 |---|---|---|
 | `GET /api/health` | Publik | Health check sederhana; tidak mengembalikan konfigurasi atau rahasia. Sudah tersedia pada backend awal. |
+| `POST /api/auth/register` | Publik | Body `{ "name": "...", "email": "...", "password": "..." }`; membuat akun `TEAM_MEMBER` dan mengembalikan access token serta profil pengguna. |
 | `POST /api/auth/login` | Publik | Body `{ "email": "...", "password": "..." }`; hasil access token dan profil pengguna. |
 | `GET /api/auth/me` | Semua pengguna login | Profil pengguna dan role dari token terkini. |
 | `POST /api/auth/logout` | Semua pengguna login | Mengakhiri sesi di frontend; balas `204`. Token tetap berlaku sampai kedaluwarsa sesuai kebijakan v1. |
@@ -280,11 +282,12 @@ sequenceDiagram
     end
 ```
 
-## 9. Implementasi Saat Ini dan Langkah Berikutnya
+## 9. Implementasi dan Pengaturan Lokal
 
-- Backend saat ini hanya mengimplementasikan `GET /api/health` di `backend/src/server.ts`.
-- Endpoint autentikasi, proyek, tugas, anggota, komentar, dashboard, dan laporan pada dokumen ini adalah kontrak target; belum tersedia di server.
+- Backend mengimplementasikan autentikasi, dashboard, proyek dan anggota, tugas dan progres, komentar, serta riwayat status melalui router di `backend/src/routes/`.
+- Registrasi publik hanya membuat akun `TEAM_MEMBER`; akun manager dibuat menggunakan perintah seed.
+- Salin `backend/.env.example` ke `backend/.env`, atur `DATABASE_URL`, `JWT_SECRET` minimal 32 karakter, dan kredensial opsional untuk seed manager.
+- Dari folder `backend`, jalankan `npm run db:generate`, `npm run db:migrate`, `npm run db:seed`, lalu `npm run dev`. Frontend dijalankan dari folder `frontend` menggunakan `npm run dev`.
 - ERD perlu menetapkan enum `User.role` (`PROJECT_MANAGER`, `TEAM_MEMBER`), enum status (`TODO`, `IN_PROGRESS`, `DONE`), enum prioritas (`LOW`, `MEDIUM`, `HIGH`), constraint unik untuk email dan pasangan anggota-proyek, serta `deletedAt` nullable pada `Project` dan `Task`.
 - Tambahkan `ProjectComment` ke ERD untuk memenuhi ketentuan komentar proyek pada PRD. Perbarui use case agar memuat lihat/tambah/ubah/hapus komentar proyek.
 - Tambahkan `updatedAt` pada model komentar jika komentar dapat diedit; perubahan status tetap tercatat di `TaskStatusLog`.
-- `personal-docs/` diabaikan Git pada repository saat ini. Setelah tim menyetujui kontrak, salin dokumen final ke dokumentasi bersama yang dilacak Git agar frontend, backend, QA, dan PM memakai acuan yang sama.
