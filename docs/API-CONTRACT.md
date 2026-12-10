@@ -26,7 +26,8 @@ Kontrak ini menerjemahkan [PRD.md](./PRD.md), [ERD.png](./ERD.png), dan [Use Cas
   ```
 
 - Frontend sebaiknya menyimpan access token hanya selama sesi aplikasi dan tidak menyimpannya di `localStorage`.
-- `POST /api/auth/logout` mengakhiri sesi di sisi frontend dengan menghapus token. Karena v1 tidak memakai refresh token atau daftar pencabutan, token yang sudah diterbitkan tetap berlaku sampai kedaluwarsa. Jangan anggap logout sebagai pencabutan token seketika.
+- JWT memuat versi sesi akun. Perubahan kata sandi menaikkan versi tersebut dan langsung membatalkan token lama.
+- `POST /api/auth/logout` mengakhiri sesi di sisi frontend dengan menghapus token. Token yang sudah diterbitkan tetap berlaku sampai kedaluwarsa kecuali versi sesi akun berubah.
 - Semua pemeriksaan autentikasi dan otorisasi wajib dilakukan backend. ID pengguna dari token adalah sumber kebenaran untuk `createdById`, `userId`, dan `changedById`; jangan mempercayai nilai tersebut dari body request.
 - Untuk proyek, tugas, komentar, dan riwayat yang tidak dapat diakses pengguna, balas `404` agar keberadaan resource tidak bocor. Gunakan `403` jika resource dapat diakses tetapi aksi dilarang oleh role.
 - CORS produksi harus membatasi origin ke domain frontend yang disetujui; jangan memakai konfigurasi origin terbuka.
@@ -93,11 +94,14 @@ Pengguna dengan role `PROJECT_MANAGER` tetap harus terdaftar sebagai anggota pad
 | `403 Forbidden` | Pengguna terautentikasi tetapi role tidak mengizinkan aksi. |
 | `404 Not Found` | Resource tidak ada atau pengguna tidak memiliki akses ke proyeknya. |
 | `409 Conflict` | Duplikasi atau perubahan bertentangan dengan keadaan resource, misalnya email sudah terdaftar atau anggota masih memiliki tugas aktif. |
+| `429 Too Many Requests` | Batas permintaan pemulihan kata sandi tercapai; maksimal 5 permintaan per 15 menit per alamat IP. |
+| `502 Bad Gateway` | Pengiriman email pemulihan gagal. |
+| `503 Service Unavailable` | Penyedia email belum dikonfigurasi atau tidak dapat dihubungi. |
 | `500 Internal Server Error` | Kegagalan tak terduga; respons tidak memuat detail internal. |
 
 ## 5. Endpoint
 
-Semua endpoint memerlukan JWT kecuali `POST /api/auth/register`, `POST /api/auth/login`, dan `GET /api/health`.
+Semua endpoint memerlukan JWT kecuali `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, dan `GET /api/health`.
 
 ### Autentikasi dan dashboard
 
@@ -106,9 +110,17 @@ Semua endpoint memerlukan JWT kecuali `POST /api/auth/register`, `POST /api/auth
 | `GET /api/health` | Publik | Health check sederhana; tidak mengembalikan konfigurasi atau rahasia. Sudah tersedia pada backend awal. |
 | `POST /api/auth/register` | Publik | Body `{ "name": "...", "email": "...", "password": "..." }`; membuat akun `TEAM_MEMBER` dan mengembalikan access token serta profil pengguna. |
 | `POST /api/auth/login` | Publik | Body `{ "email": "...", "password": "..." }`; hasil access token dan profil pengguna. |
+| `POST /api/auth/forgot-password` | Publik, dibatasi laju permintaan | Body `{ "email": "..." }`; mengirim tautan pemulihan satu kali jika email terdaftar. Respons tidak membocorkan apakah akun ada. |
+| `POST /api/auth/reset-password` | Publik, dibatasi laju permintaan | Body `{ "token": "...", "password": "..." }`; token berlaku satu jam dan hanya dapat digunakan sekali. Semua sesi lama dibatalkan. |
 | `GET /api/auth/me` | Semua pengguna login | Profil pengguna dan role dari token terkini. |
+| `PATCH /api/auth/me` | Semua pengguna login | Body `{ "name": "..." }`; memperbarui nama profil. Email dan role tidak dapat diubah lewat endpoint ini. |
+| `PATCH /api/auth/password` | Semua pengguna login | Body `{ "currentPassword": "...", "newPassword": "..." }`; verifikasi kata sandi lama, lalu menerbitkan token baru dan membatalkan sesi lama. |
 | `POST /api/auth/logout` | Semua pengguna login | Mengakhiri sesi di frontend; balas `204`. Token tetap berlaku sampai kedaluwarsa sesuai kebijakan v1. |
 | `GET /api/dashboard` | Semua pengguna login | Ringkasan proyek yang dapat diakses, tugas yang ditugaskan ke pengguna, tugas terlambat, dan progres ringkas. |
+| `GET /api/settings` | Semua pengguna login | Membaca preferensi akun, atau nilai default jika belum pernah disimpan. |
+| `PATCH /api/settings` | Semua pengguna login | Memperbarui preferensi notifikasi, bahasa, dan zona waktu milik pengguna aktif. |
+
+`PATCH /api/settings` menerima sebagian field berikut: `taskAssignments`, `deadlineReminders`, dan `weeklySummary` (boolean). Preferensi disimpan per pengguna; pengiriman notifikasi otomatis tidak termasuk cakupan fitur wajib v1.
 
 ### Proyek dan anggota
 
@@ -287,6 +299,8 @@ sequenceDiagram
 - Backend mengimplementasikan autentikasi, dashboard, proyek dan anggota, tugas dan progres, komentar, serta riwayat status melalui router di `backend/src/routes/`.
 - Registrasi publik hanya membuat akun `TEAM_MEMBER`; akun manager dibuat menggunakan perintah seed.
 - Salin `backend/.env.example` ke `backend/.env`, atur `DATABASE_URL`, `JWT_SECRET` minimal 32 karakter, dan kredensial opsional untuk seed manager.
+- Untuk pemulihan kata sandi, atur `FRONTEND_URL`, `SMTP_USER`, dan `SMTP_APP_PASSWORD` (Google App Password untuk Gmail); `SMTP_HOST` dan `SMTP_PORT` default ke Gmail SMTP `smtp.gmail.com:587`. Jangan commit kredensial SMTP.
+- Setelah perubahan schema akun, tinjau migrasi baru dan terapkan dengan `npx prisma migrate deploy` ke database bersama hanya setelah koordinasi tim.
 - Dari folder `backend`, jalankan `npm run db:generate`, `npm run db:migrate`, `npm run db:seed`, lalu `npm run dev`. Frontend dijalankan dari folder `frontend` menggunakan `npm run dev`.
 - ERD perlu menetapkan enum `User.role` (`PROJECT_MANAGER`, `TEAM_MEMBER`), enum status (`TODO`, `IN_PROGRESS`, `DONE`), enum prioritas (`LOW`, `MEDIUM`, `HIGH`), constraint unik untuk email dan pasangan anggota-proyek, serta `deletedAt` nullable pada `Project` dan `Task`.
 - Tambahkan `ProjectComment` ke ERD untuk memenuhi ketentuan komentar proyek pada PRD. Perbarui use case agar memuat lihat/tambah/ubah/hapus komentar proyek.

@@ -4,6 +4,7 @@ import authRouter from './routes/auth';
 import commentsRouter from './routes/comments';
 import dashboardRouter from './routes/dashboard';
 import projectsRouter from './routes/projects';
+import settingsRouter from './routes/settings';
 import tasksRouter from './routes/tasks';
 import { ApiError, errorHandler } from './lib/errors';
 
@@ -35,6 +36,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/projects', projectsRouter);
+app.use('/api/settings', settingsRouter);
 app.use('/api', tasksRouter);
 app.use('/api', commentsRouter);
 

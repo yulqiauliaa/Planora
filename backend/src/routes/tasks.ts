@@ -5,9 +5,10 @@ import { ApiError, badRequest, conflict, notFound } from '../lib/errors';
 import { enumValue, optionalString, pagination, parseDate, requiredString } from '../lib/validation';
 import { requireProjectManager, requireProjectMember, requireTaskMember } from '../lib/project-access';
 import { isAllowedTaskStatusTransition } from '../lib/task-status';
-import { requireAuth } from '../middleware/authenticate';
+import { authenticate, requireAuth } from '../middleware/authenticate';
 
 const router = Router();
+router.use(authenticate);
 const statuses = Object.values(TaskStatus);
 const priorities = Object.values(TaskPriority);
 

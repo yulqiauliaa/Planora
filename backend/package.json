@@ -7,7 +7,7 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "tsx --test src/lib/validation.test.ts",
+    "test": "tsx --test src/lib/validation.test.ts src/lib/password-reset.test.ts src/routes/authentication.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts"
@@ -22,7 +22,9 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "jsonwebtoken": "^9.0.3",
+    "nodemailer": "^10.6.6",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1"
   },
@@ -32,6 +34,7 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
     "@types/swagger-jsdoc": "^6.0.4",
     "@types/swagger-ui-express": "^4.1.8",
     "prisma": "^6.19.3",
@@ -42,6 +45,6 @@
     "deepmerge-ts": "8.0.0",
     "effect": "3.22.1",
     "glob": "14.0.6",
-    "minimatch": "11.0.8"
+    "minimatch": "11.0.12"
   }
 }

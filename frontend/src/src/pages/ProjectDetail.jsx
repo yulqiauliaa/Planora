@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarDays, MessageCircle, Plus, Trash2, Users } from 'lucide-react'
+import { Activity, ArrowLeft, CalendarDays, MessageCircle, Plus, Trash2, Users } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import api from '../lib/api'
 import { formatDate, getApiErrorMessage, toDateInput } from '../lib/apiHelpers'
@@ -26,24 +26,28 @@ export default function ProjectDetail() {
   const [tasks, setTasks] = useState([])
   const [members, setMembers] = useState([])
   const [progress, setProgress] = useState(null)
+  const [statusHistory, setStatusHistory] = useState([])
   const [comments, setComments] = useState([])
   const [comment, setComment] = useState('')
+  const [activeTab, setActiveTab] = useState('board')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
 
   const loadProject = useCallback(async () => {
-    const [projectResponse, tasksResponse, membersResponse, progressResponse, commentsResponse] = await Promise.all([
+    const [projectResponse, tasksResponse, membersResponse, progressResponse, commentsResponse, historyResponse] = await Promise.all([
       api.get(`/projects/${id}`),
       api.get(`/projects/${id}/tasks`, { params: { limit: 100 } }),
       api.get(`/projects/${id}/members`),
       api.get(`/projects/${id}/progress`),
       api.get(`/projects/${id}/comments`, { params: { limit: 100 } }),
+      api.get(`/projects/${id}/task-status-history`, { params: { limit: 100 } }),
     ])
     setProject(projectResponse.data.data)
     setTasks(tasksResponse.data.data)
     setMembers(membersResponse.data.data)
     setProgress(progressResponse.data.data)
     setComments(commentsResponse.data.data)
+    setStatusHistory(historyResponse.data.data)
   }, [id])
 
   useEffect(() => {
@@ -191,6 +195,10 @@ export default function ProjectDetail() {
     )
   }
   if (!project) return null
+  const dailyProgress = Object.entries(progress?.completedByDay || {})
+    .sort(([left], [right]) => left.localeCompare(right))
+    .slice(-7)
+  const highestDailyCount = Math.max(1, ...dailyProgress.map(([, count]) => count))
 
   return (
     <>
@@ -246,6 +254,26 @@ export default function ProjectDetail() {
         </div>
       </div>
 
+      <section className="progress-report" aria-label="Laporan progres harian">
+        <div className="section-heading">
+          <div>
+            <h2>Progres penyelesaian</h2>
+            <p className="muted">Jumlah tugas yang ditandai selesai per hari.</p>
+          </div>
+        </div>
+        {dailyProgress.length ? (
+          <div className="progress-days">
+            {dailyProgress.map(([date, count]) => (
+              <div className="progress-day" key={date}>
+                <span>{formatDate(date)}</span>
+                <div className="progress-track"><span style={{ width: `${(count / highestDailyCount) * 100}%` }} /></div>
+                <b>{count}</b>
+              </div>
+            ))}
+          </div>
+        ) : <p className="data-note">Belum ada tugas yang diselesaikan.</p>}
+      </section>
+
       {isManager && (
         <details className="task-create project-task-create">
           <summary className="primary-btn"><Plus size={17} /> Tambah Tugas</summary>
@@ -279,87 +307,151 @@ export default function ProjectDetail() {
 
       <div className="section-heading">
         <div>
-          <h2>Daftar tugas</h2>
-          <p className="muted">Aktivitas yang perlu diselesaikan dalam proyek ini.</p>
+          <h2>{activeTab === 'activity' ? 'Aktivitas proyek' : 'Daftar tugas'}</h2>
+          <p className="muted">
+            {activeTab === 'activity'
+              ? 'Riwayat perubahan status tugas tercatat otomatis.'
+              : 'Aktivitas yang perlu diselesaikan dalam proyek ini.'}
+          </p>
         </div>
         <Link className="outline-btn" to={`/team?project=${id}`}>Kelola Anggota</Link>
       </div>
 
-      <div className="task-board">
-        {taskColumns.map((column) => {
-          const columnTasks = tasks.filter((task) => task.status === column.status)
-          return (
-            <section className="task-column" key={column.status} aria-label={`Tugas ${column.label}`}>
-              <div className="column-title">
-                <span className={`status-dot status-dot-${column.status}`} />
-                {column.label}
-                <span className="count-pill">{columnTasks.length}</span>
-              </div>
-              {columnTasks.map((task) => (
-                <article className="kanban-card" key={task.id}>
-                  <span className={`task-tag priority-${task.priority}`}>{priorityLabels[task.priority]}</span>
-                  <b>{task.title}</b>
-                  <small>{task.assignee?.name || 'Belum ditugaskan'}</small>
-                  <div className="kanban-foot">
-                    <span>{formatDate(task.deadline)}</span>
-                    <span className="task-card-actions">
-                      {(isManager || task.assigneeId === user.id) && (
-                        <select
-                          className="select-control"
-                          aria-label={`Ubah status tugas ${task.title}`}
-                          value={task.status}
-                          onChange={(event) => changeStatus(task, event.target.value)}
-                        >
-                          {[task.status, ...statusTransitions[task.status]].map((status) => (
-                            <option value={status} key={status}>{status}</option>
-                          ))}
-                        </select>
-                      )}
-                      {isManager && (
-                        <button type="button" className="icon-button" aria-label={`Arsipkan tugas ${task.title}`} onClick={() => archiveTask(task)}>
-                          <Trash2 size={14} />
-                        </button>
-                      )}
-                    </span>
-                  </div>
-                  {isManager && (
-                    <details className="task-edit">
-                      <summary>Ubah detail</summary>
-                      <form className="inline-edit-form" onSubmit={(event) => updateTask(event, task)}>
-                        <label className="form-label">Judul
-                          <input name="title" required maxLength={200} defaultValue={task.title} />
-                        </label>
-                        <label className="form-label">Deskripsi
-                          <textarea name="description" rows="2" maxLength={5000} defaultValue={task.description || ''} />
-                        </label>
-                        <div className="form-two">
-                          <label className="form-label">Prioritas
-                            <select name="priority" defaultValue={task.priority}>
-                              {Object.entries(priorityLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+      <div className="project-tabs" role="tablist" aria-label="Tampilan proyek">
+        {[
+          ['board', 'Papan Tugas'],
+          ['list', 'Daftar'],
+          ['activity', 'Aktivitas'],
+        ].map(([value, label]) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === value}
+            className={activeTab === value ? 'project-tab active' : 'project-tab'}
+            key={value}
+            onClick={() => setActiveTab(value)}
+          >
+            {value === 'activity' && <Activity size={14} />}
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'board' && (
+        <div className="task-board">
+          {taskColumns.map((column) => {
+            const columnTasks = tasks.filter((task) => task.status === column.status)
+            return (
+              <section className="task-column" key={column.status} aria-label={`Tugas ${column.label}`}>
+                <div className="column-title">
+                  <span className={`status-dot status-dot-${column.status}`} />
+                  {column.label}
+                  <span className="count-pill">{columnTasks.length}</span>
+                </div>
+                {columnTasks.map((task) => (
+                  <article className="kanban-card" key={task.id}>
+                    <span className={`task-tag priority-${task.priority}`}>{priorityLabels[task.priority]}</span>
+                    <b>{task.title}</b>
+                    <small>{task.assignee?.name || 'Belum ditugaskan'}</small>
+                    <div className="kanban-foot">
+                      <span>{formatDate(task.deadline)}</span>
+                      <span className="task-card-actions">
+                        {(isManager || task.assigneeId === user.id) && (
+                          <select
+                            className="select-control"
+                            aria-label={`Ubah status tugas ${task.title}`}
+                            value={task.status}
+                            onChange={(event) => changeStatus(task, event.target.value)}
+                          >
+                            {[task.status, ...statusTransitions[task.status]].map((status) => (
+                              <option value={status} key={status}>{status}</option>
+                            ))}
+                          </select>
+                        )}
+                        {isManager && (
+                          <button type="button" className="icon-button" aria-label={`Arsipkan tugas ${task.title}`} onClick={() => archiveTask(task)}>
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </span>
+                    </div>
+                    {isManager && (
+                      <details className="task-edit">
+                        <summary>Ubah detail</summary>
+                        <form className="inline-edit-form" onSubmit={(event) => updateTask(event, task)}>
+                          <label className="form-label">Judul
+                            <input name="title" required maxLength={200} defaultValue={task.title} />
+                          </label>
+                          <label className="form-label">Deskripsi
+                            <textarea name="description" rows="2" maxLength={5000} defaultValue={task.description || ''} />
+                          </label>
+                          <div className="form-two">
+                            <label className="form-label">Prioritas
+                              <select name="priority" defaultValue={task.priority}>
+                                {Object.entries(priorityLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+                              </select>
+                            </label>
+                            <label className="form-label">Tenggat
+                              <input name="deadline" type="date" defaultValue={toDateInput(task.deadline)} />
+                            </label>
+                          </div>
+                          <label className="form-label">Penanggung jawab
+                            <select name="assigneeId" defaultValue={task.assigneeId || ''}>
+                              <option value="">Belum ditugaskan</option>
+                              {members.map((member) => <option value={member.id} key={member.id}>{member.name}</option>)}
                             </select>
                           </label>
-                          <label className="form-label">Tenggat
-                            <input name="deadline" type="date" defaultValue={toDateInput(task.deadline)} />
-                          </label>
-                        </div>
-                        <label className="form-label">Penanggung jawab
-                          <select name="assigneeId" defaultValue={task.assigneeId || ''}>
-                            <option value="">Belum ditugaskan</option>
-                            {members.map((member) => <option value={member.id} key={member.id}>{member.name}</option>)}
-                          </select>
-                        </label>
-                        <button type="submit" className="outline-btn">Simpan Perubahan</button>
-                      </form>
-                    </details>
-                  )}
-                  <TaskComments taskId={task.id} currentUserId={user.id} />
-                </article>
+                          <button type="submit" className="outline-btn">Simpan Perubahan</button>
+                        </form>
+                      </details>
+                    )}
+                    <TaskComments taskId={task.id} currentUserId={user.id} />
+                  </article>
+                ))}
+                {columnTasks.length === 0 && <p className="column-empty">Belum ada tugas di kolom ini.</p>}
+              </section>
+            )
+          })}
+        </div>
+      )}
+
+      {activeTab === 'list' && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tugas</th><th>Status</th><th>Prioritas</th><th>Penanggung jawab</th><th>Tenggat</th></tr>
+            </thead>
+            <tbody>
+              {tasks.map((task) => (
+                <tr key={task.id}>
+                  <td><b>{task.title}</b></td>
+                  <td>{taskColumns.find((column) => column.status === task.status)?.label}</td>
+                  <td>{priorityLabels[task.priority]}</td>
+                  <td>{task.assignee?.name || 'Belum ditugaskan'}</td>
+                  <td>{formatDate(task.deadline)}</td>
+                </tr>
               ))}
-              {columnTasks.length === 0 && <p className="column-empty">Belum ada tugas di kolom ini.</p>}
-            </section>
-          )
-        })}
-      </div>
+            </tbody>
+          </table>
+          {tasks.length === 0 && <div className="empty-state">Belum ada tugas dalam proyek ini.</div>}
+        </div>
+      )}
+
+      {activeTab === 'activity' && (
+        <div className="activity-list">
+          {statusHistory.map((entry) => (
+            <article className="activity-item" key={entry.id}>
+              <span className={`status-dot status-dot-${entry.newStatus}`} />
+              <div>
+                <b>{entry.task.title}</b>
+                <p>{entry.changedBy.name} mengubah status dari {taskColumns.find((column) => column.status === entry.oldStatus)?.label} ke {taskColumns.find((column) => column.status === entry.newStatus)?.label}.</p>
+              </div>
+              <time dateTime={entry.changedAt}>{formatDate(entry.changedAt)}</time>
+            </article>
+          ))}
+          {statusHistory.length === 0 && <div className="empty-state">Belum ada perubahan status yang tercatat.</div>}
+        </div>
+      )}
 
       <section className="project-comments">
         <div className="section-heading">

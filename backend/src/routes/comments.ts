@@ -3,9 +3,10 @@ import { prisma } from '../lib/prisma';
 import { ApiError, notFound } from '../lib/errors';
 import { pagination, requiredString } from '../lib/validation';
 import { requireProjectMember, requireTaskMember } from '../lib/project-access';
-import { requireAuth } from '../middleware/authenticate';
+import { authenticate, requireAuth } from '../middleware/authenticate';
 
 const router = Router();
+router.use(authenticate);
 
 router.get('/projects/:projectId/comments', async (req, res, next) => {
   try {

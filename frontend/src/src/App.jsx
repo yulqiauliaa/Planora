@@ -39,6 +39,22 @@ export default function App() {
         )}
       />
       <Route
+        path="/forgot-password"
+        element={(
+          <GuestRoute>
+            <Auth />
+          </GuestRoute>
+        )}
+      />
+      <Route
+        path="/reset-password"
+        element={(
+          <GuestRoute>
+            <Auth />
+          </GuestRoute>
+        )}
+      />
+      <Route
         path="/"
         element={(
           <ProtectedRoute>

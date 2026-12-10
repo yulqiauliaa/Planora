@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import { TaskStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma';
-import { requireAuth } from '../middleware/authenticate';
+import { authenticate, requireAuth } from '../middleware/authenticate';
 
 const router = Router();
+router.use(authenticate);
 
 router.get('/', async (req, res, next) => {
   try {

@@ -4,9 +4,10 @@ import { prisma } from '../lib/prisma';
 import { conflict, notFound } from '../lib/errors';
 import { pagination, requiredString, optionalString } from '../lib/validation';
 import { requireProjectMember, requireProjectManager } from '../lib/project-access';
-import { requireAuth } from '../middleware/authenticate';
+import { authenticate, requireAuth } from '../middleware/authenticate';
 
 const router = Router();
+router.use(authenticate);
 
 router.get('/', async (req, res, next) => {
   try {

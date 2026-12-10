@@ -79,6 +79,17 @@ export function AuthProvider({ children }) {
     return establishSession(data?.data)
   }, [establishSession])
 
+  const updateProfile = useCallback(async ({ name }) => {
+    const { data } = await api.patch('/auth/me', { name })
+    setUser(data.data)
+    return data.data
+  }, [])
+
+  const changePassword = useCallback(async (passwords) => {
+    const { data } = await api.patch('/auth/password', passwords)
+    return establishSession(data?.data)
+  }, [establishSession])
+
   const logout = useCallback(() => {
     sessionStorage.removeItem(TOKEN_STORAGE_KEY)
     setAccessToken(null)
@@ -98,9 +109,11 @@ export function AuthProvider({ children }) {
     isAuthenticated: status === 'authenticated',
     login,
     register,
+    updateProfile,
+    changePassword,
     logout,
     retrySessionVerification,
-  }), [user, status, error, login, register, logout, retrySessionVerification])
+  }), [user, status, error, login, register, updateProfile, changePassword, logout, retrySessionVerification])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

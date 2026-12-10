@@ -12,8 +12,8 @@ function jwtSecret(): string {
   return secret;
 }
 
-export function signAccessToken(userId: string): string {
-  return jwt.sign({}, jwtSecret(), { subject: userId, expiresIn: '60m' });
+export function signAccessToken(userId: string, sessionVersion: number): string {
+  return jwt.sign({ sessionVersion }, jwtSecret(), { subject: userId, expiresIn: '60m' });
 }
 
 export const authenticate: RequestHandler = async (req, _res, next) => {
@@ -37,9 +37,13 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
 
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, role: true },
+      select: { id: true, role: true, sessionVersion: true },
     });
-    if (!user || !Object.values(UserRole).includes(user.role)) {
+    if (
+      !user
+      || !Object.values(UserRole).includes(user.role)
+      || payload.sessionVersion !== user.sessionVersion
+    ) {
       throw new ApiError(401, 'UNAUTHORIZED', 'Akun tidak ditemukan atau tidak aktif.');
     }
 
