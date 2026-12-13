@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './AuthContext'
 
-export function ProtectedRoute({ children }) {
+export function ProtectedRoute({ children }: { children: ReactNode }) {
   const location = useLocation()
   const { status, error, retrySessionVerification, logout } = useAuth()
 
@@ -29,7 +30,7 @@ export function ProtectedRoute({ children }) {
   return children
 }
 
-export function GuestRoute({ children }) {
+export function GuestRoute({ children }: { children: ReactNode }) {
   const { status } = useAuth()
 
   if (status === 'loading') {

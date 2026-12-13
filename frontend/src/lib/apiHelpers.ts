@@ -1,8 +1,17 @@
-export function getApiErrorMessage(error, fallback = 'Permintaan gagal. Coba lagi.') {
-  return error.response?.data?.error?.message || fallback
+import { isAxiosError } from 'axios'
+import type { ApiErrorBody } from '../types/api'
+
+export function getApiErrorMessage(
+  error: unknown,
+  fallback = 'Permintaan gagal. Coba lagi.',
+): string {
+  if (isAxiosError<ApiErrorBody>(error)) {
+    return error.response?.data?.error?.message || fallback
+  }
+  return fallback
 }
 
-export function formatDate(value) {
+export function formatDate(value?: string | null): string {
   if (!value) return '—'
   const date = /^\d{4}-\d{2}-\d{2}$/.test(value)
     ? new Date(`${value}T12:00:00.000Z`)
@@ -16,7 +25,7 @@ export function formatDate(value) {
   }).format(date)
 }
 
-export function toDateInput(value) {
+export function toDateInput(value?: string | null): string {
   if (!value) return ''
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''

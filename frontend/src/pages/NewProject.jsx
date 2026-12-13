@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Plus } from 'lucide-react'
+import { useAuth } from '../auth/AuthContext'
 import api from '../lib/api'
 import { getApiErrorMessage } from '../lib/apiHelpers'
 
 export default function NewProject() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [error, setError] = useState('')
@@ -16,7 +18,6 @@ export default function NewProject() {
     setError('')
     setSubmitting(true)
     try {
-      // lanjutkan kode lama di sini
       const { data } = await api.post('/projects', { name, description })
       navigate(`/project/${data.data.id}`, { replace: true })
     } catch (requestError) {
@@ -24,6 +25,16 @@ export default function NewProject() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (user?.role !== 'PROJECT_MANAGER') {
+    return (
+      <section className="empty-state">
+        <h1>Akses khusus Project Manager</h1>
+        <p>Hanya Project Manager yang dapat membuat proyek.</p>
+        <Link to="/" className="outline-btn">Kembali</Link>
+      </section>
+    )
   }
 
   return (

@@ -1,1 +1,18 @@
+/*
+  Urutan layer: gaya lama (legacy) berada di bawah utilitas Tailwind,
+  sehingga halaman baru yang memakai kelas Tailwind tidak tertimpa CSS lama.
+  File CSS lama dihapus bertahap seiring halaman dipindah ke Tailwind.
+*/
+@layer theme, base, legacy, components, utilities;
+
 @import "tailwindcss";
+@import "./styles.css" layer(legacy);
+@import "./interaction.css" layer(legacy);
+@import "./proposal.css" layer(legacy);
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-lime-card: #d8ec9b;
+  --color-mint-card: #cde8d3;
+  --color-ink: #0f0f0f;
+}
