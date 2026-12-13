@@ -291,7 +291,7 @@ function AuthScreen({ view }: { view: AuthView }) {
 
   return (
     <div className="min-h-screen bg-white font-sans text-neutral-950">
-      <header className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-5 sm:px-8 [&_.brand]:m-0 [&_.brand]:p-0">
+      <header className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-5 sm:px-8">
         <Brand to="/login" />
         <HeaderSwitch view={view} />
       </header>

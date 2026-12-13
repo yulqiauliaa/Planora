@@ -31,3 +31,36 @@ export interface ChangePasswordInput {
   currentPassword: string
   newPassword: string
 }
+
+export interface ApiListMeta {
+  page: number
+  limit: number
+  total: number
+}
+
+export interface Project {
+  id: string
+  name: string
+  description: string | null
+  createdById: string
+  createdAt: string
+  updatedAt: string
+  /** jumlah tugas aktif */
+  tasks: number
+  /** jumlah tugas berstatus DONE */
+  done: number
+  /** persen selesai, 0-100 */
+  progress: number
+  _count: {
+    members: number
+    tasks: number
+  }
+}
+
+export interface DashboardStats {
+  totalProjects: number
+  totalTasks: number
+  completedTasks: number
+  inProgressTasks: number
+  overdueTasks: number
+}

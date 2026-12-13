@@ -6,9 +6,9 @@ interface BrandProps {
 
 export default function Brand({ to = '/' }: BrandProps) {
   return (
-    <Link to={to} className="brand" aria-label="Planora">
-      <img className="brand-mark-image" src="/planora-monogram.png" alt="" />
-      <span>planora</span>
+    <Link to={to} aria-label="Planora" className="inline-flex items-center gap-2.5 select-none">
+      <img src="/planora-monogram.png" alt="" className="h-8 w-8 rounded-lg" />
+      <span className="text-[19px] font-bold tracking-tight text-neutral-950">planora</span>
     </Link>
   )
 }
