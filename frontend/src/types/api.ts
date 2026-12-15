@@ -1,12 +1,11 @@
 // Tipe data yang mengikuti respons backend Planora (lihat docs/API-CONTRACT.md).
 
-export type UserRole = 'PROJECT_MANAGER' | 'TEAM_MEMBER'
+export type ProjectRole = 'PROJECT_MANAGER' | 'TEAM_MEMBER'
 
 export interface User {
   id: string
   name: string
   email: string
-  role: UserRole
 }
 
 export interface AuthResult {
@@ -45,6 +44,7 @@ export interface Project {
   createdById: string
   createdAt: string
   updatedAt: string
+  projectRole: ProjectRole
   /** jumlah tugas aktif */
   tasks: number
   /** jumlah tugas berstatus DONE */

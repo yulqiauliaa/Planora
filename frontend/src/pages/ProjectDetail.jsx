@@ -21,7 +21,6 @@ export default function ProjectDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const isManager = user?.role === 'PROJECT_MANAGER'
   const [project, setProject] = useState(null)
   const [tasks, setTasks] = useState([])
   const [members, setMembers] = useState([])
@@ -32,6 +31,7 @@ export default function ProjectDetail() {
   const [activeTab, setActiveTab] = useState('board')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const isManager = members.some((member) => member.id === user?.id && member.role === 'PROJECT_MANAGER')
 
   const loadProject = useCallback(async () => {
     const [projectResponse, tasksResponse, membersResponse, progressResponse, commentsResponse, historyResponse] = await Promise.all([
@@ -199,6 +199,8 @@ export default function ProjectDetail() {
     .sort(([left], [right]) => left.localeCompare(right))
     .slice(-7)
   const highestDailyCount = Math.max(1, ...dailyProgress.map(([, count]) => count))
+  const creatorIsMember = members.some((member) => member.id === project.createdById)
+  const canArchiveProject = isManager && (!creatorIsMember || project.createdById === user?.id)
 
   return (
     <>
@@ -223,9 +225,11 @@ export default function ProjectDetail() {
                 <button className="primary-btn" type="submit">Simpan</button>
               </form>
             </details>
-            <button type="button" className="outline-btn danger-btn" onClick={archiveProject}>
-              <Trash2 size={15} /> Arsipkan
-            </button>
+            {canArchiveProject && (
+              <button type="button" className="outline-btn danger-btn" onClick={archiveProject}>
+                <Trash2 size={15} /> Arsipkan
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -356,7 +360,7 @@ export default function ProjectDetail() {
                     <div className="kanban-foot">
                       <span>{formatDate(task.deadline)}</span>
                       <span className="task-card-actions">
-                        {(isManager || task.assigneeId === user.id) && (
+                        {(isManager || task.assigneeId === user?.id) && (
                           <select
                             className="select-control"
                             aria-label={`Ubah status tugas ${task.title}`}

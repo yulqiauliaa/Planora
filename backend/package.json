@@ -8,6 +8,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "test": "tsx --test src/lib/validation.test.ts src/lib/password-reset.test.ts src/routes/authentication.test.ts",
+    "test:integration": "tsx --test src/routes/project-roles.integration.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts"

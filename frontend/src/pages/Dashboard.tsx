@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { LayoutGrid, List, Plus, Search } from 'lucide-react'
 import api from '../lib/api'
 import { getApiErrorMessage } from '../lib/apiHelpers'
-import { useAuth } from '../auth/AuthContext'
 import ProjectCard from '../components/ProjectCard'
 import { getProjectStatus } from '../lib/projectStatus'
 import { inputClass, primaryButtonClass } from '../lib/styles'
@@ -43,7 +42,6 @@ function Stat({ label, value }: { label: string; value: number }) {
 }
 
 export default function Dashboard() {
-  const { user } = useAuth()
   const [projects, setProjects] = useState<Project[]>([])
   const [total, setTotal] = useState(0)
   const [stats, setStats] = useState<DashboardStats | null>(null)
@@ -97,8 +95,6 @@ export default function Dashboard() {
   }, [projects, filter, sort, query])
 
   const memberTotal = projects.reduce((sum, p) => sum + p._count.members, 0)
-  const canCreate = user?.role === 'PROJECT_MANAGER'
-
   return (
     <div>
       <p className="text-[11px] text-neutral-400">
@@ -110,11 +106,9 @@ export default function Dashboard() {
           <h1 className="text-3xl font-semibold tracking-tight text-neutral-950 sm:text-[34px]">Daftar Proyek</h1>
           <p className="mt-2 text-xs text-neutral-500">Pantau proyek yang kamu ikuti dan lihat perkembangannya.</p>
         </div>
-        {canCreate && (
-          <Link to="/project/new" className={primaryButtonClass}>
-            <Plus className="h-4 w-4" aria-hidden="true" /> Proyek Baru
-          </Link>
-        )}
+        <Link to="/project/new" className={primaryButtonClass}>
+          <Plus className="h-4 w-4" aria-hidden="true" /> Proyek Baru
+        </Link>
       </div>
 
       <section
@@ -219,9 +213,7 @@ export default function Dashboard() {
             </p>
             <p className="mt-1 text-xs text-neutral-500">
               {projects.length === 0
-                ? canCreate
-                  ? 'Mulai dengan membuat proyek pertamamu.'
-                  : 'Kamu akan melihat proyek di sini setelah ditambahkan ke sebuah proyek.'
+                ? 'Mulai dengan membuat proyek pertamamu.'
                 : 'Coba ubah kata kunci atau filter status.'}
             </p>
           </div>

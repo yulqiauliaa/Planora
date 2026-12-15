@@ -23,6 +23,11 @@ export default function ProjectCard({ project, layout }: ProjectCardProps) {
       {status}
     </span>
   )
+  const roleChip = (
+    <span className="inline-flex shrink-0 items-center rounded-full bg-[#eee9ff] px-3 py-1 text-[11px] font-medium text-neutral-800">
+      {project.projectRole === 'PROJECT_MANAGER' ? 'Project Manager' : 'Anggota'}
+    </span>
+  )
 
   const progressBar = (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-100" role="presentation">
@@ -50,9 +55,10 @@ export default function ProjectCard({ project, layout }: ProjectCardProps) {
     return (
       <article className="flex flex-col gap-4 rounded-3xl border border-neutral-200 bg-white p-5 transition hover:border-neutral-300 md:flex-row md:items-center md:gap-8">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <h3 className="truncate text-sm font-semibold text-neutral-950">{project.name}</h3>
             {chip}
+            {roleChip}
           </div>
           <p className="mt-1.5 line-clamp-1 text-xs text-neutral-500">{description}</p>
         </div>
@@ -77,7 +83,10 @@ export default function ProjectCard({ project, layout }: ProjectCardProps) {
     <article className="flex flex-col rounded-3xl border border-neutral-200 bg-white p-6 transition hover:border-neutral-300">
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-sm leading-snug font-semibold text-neutral-950">{project.name}</h3>
-        {chip}
+        <div className="flex flex-wrap justify-end gap-2">
+          {chip}
+          {roleChip}
+        </div>
       </div>
       <p className="mt-2 line-clamp-2 min-h-[2.5rem] text-xs leading-5 text-neutral-500">{description}</p>
 

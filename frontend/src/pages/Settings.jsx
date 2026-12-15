@@ -24,10 +24,6 @@ const notificationLabels = [
   ['weeklySummary', 'Ringkasan mingguan'],
 ]
 
-function roleLabel(role) {
-  return role === 'PROJECT_MANAGER' ? 'Project Manager' : 'Anggota Tim'
-}
-
 export default function Settings() {
   const { user, updateProfile, changePassword } = useAuth()
   const [tab, setTab] = useState('Profil')
@@ -174,11 +170,7 @@ export default function Settings() {
                 Alamat email
                 <input id="profile-email" value={user?.email || ''} disabled />
               </label>
-              <label className="form-label" htmlFor="profile-role">
-                Peran
-                <input id="profile-role" value={roleLabel(user?.role)} disabled />
-              </label>
-              <p className="data-note">Email dan peran dikelola dengan aman dan tidak dapat diubah dari halaman ini.</p>
+              <p className="data-note">Peran ditentukan untuk setiap proyek dan ditampilkan di daftar proyek.</p>
               <button type="submit" className="primary-btn" disabled={busy || !name.trim()}>
                 {busy ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>

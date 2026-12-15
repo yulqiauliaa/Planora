@@ -14,9 +14,13 @@
 
 ### Aturan bisnis
 
-- Hanya anggota yang dapat mengakses proyek internal.
-- Project manager mengelola penugasan.
+- Role Project Manager dan Anggota Tim berlaku pada keanggotaan proyek, bukan akun; satu pengguna dapat memiliki role berbeda pada proyek berbeda.
+- Semua pengguna terautentikasi dapat membuat proyek dan pembuat otomatis menjadi Project Manager proyek tersebut.
+- Hanya anggota proyek yang dapat mengakses proyek internal; aksi pengelolaan dibatasi kepada Project Manager proyek.
+- Setiap proyek aktif harus memiliki minimal satu Project Manager.
+- Project Manager proyek mengelola tugas dan penugasan; anggota dapat mengubah status tugas yang ditugaskan kepadanya.
 - Setiap perubahan status harus tercatat.
+- Komentar hanya dapat diubah atau dihapus oleh pembuatnya.
 
 ## 3. Fitur Wajib
 

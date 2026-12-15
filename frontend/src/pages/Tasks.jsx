@@ -29,7 +29,7 @@ export default function Tasks() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [newTask, setNewTask] = useState({ projectId: '', title: '', priority: 'MEDIUM', deadline: '' })
-  const isManager = user?.role === 'PROJECT_MANAGER'
+  const managerProjects = projects.filter((project) => project.projectRole === 'PROJECT_MANAGER')
 
   async function loadTasks() {
     const { data: projectResponse } = await api.get('/projects', { params: { limit: 100 } })
@@ -111,7 +111,7 @@ export default function Tasks() {
           <h1>Tugas Saya</h1>
           <p className="muted">Fokus pada langkah berikutnya. Satu per satu, pasti selesai.</p>
         </div>
-        {isManager && (
+        {managerProjects.length > 0 && (
           <details className="task-create">
             <summary className="primary-btn"><Plus size={17} /> Tambah Tugas</summary>
             <form className="form-card task-create-form" onSubmit={createTask}>
@@ -124,7 +124,7 @@ export default function Tasks() {
                   onChange={(event) => setNewTask({ ...newTask, projectId: event.target.value })}
                 >
                   <option value="">Pilih proyek</option>
-                  {projects.map((project) => <option value={project.id} key={project.id}>{project.name}</option>)}
+                  {managerProjects.map((project) => <option value={project.id} key={project.id}>{project.name}</option>)}
                 </select>
               </label>
               <label className="form-label" htmlFor="task-title">
@@ -211,7 +211,10 @@ export default function Tasks() {
             </thead>
             <tbody>
               {shownTasks.map((task) => {
-                const canChangeStatus = isManager || task.assigneeId === user.id
+                const isProjectManager = projects.some(
+                  (project) => project.id === task.projectId && project.projectRole === 'PROJECT_MANAGER',
+                )
+                const canChangeStatus = isProjectManager || task.assigneeId === user.id
                 const choices = [task.status, ...transitions[task.status]]
                 return (
                   <tr key={task.id}>
@@ -233,7 +236,7 @@ export default function Tasks() {
                     <td>{formatDate(task.deadline)}</td>
                     <td>{task.assignee?.name || 'Belum ditugaskan'}</td>
                     <td>
-                      {isManager && (
+                      {isProjectManager && (
                         <button type="button" className="icon-button" aria-label={`Arsipkan ${task.title}`} onClick={() => archiveTask(task)}>
                           <Trash2 size={16} />
                         </button>

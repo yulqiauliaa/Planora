@@ -98,17 +98,34 @@ export default function Team() {
   }
 
   async function removeMember(member) {
-    if (!window.confirm(`Hapus ${member.name} dari proyek ini?`)) return
+    const isSelf = member.id === user.id
+    const action = isSelf ? 'Keluar dari proyek' : 'Hapus dari proyek'
+    if (!window.confirm(`${action}: ${member.name}?`)) return
     setError('')
     try {
       await api.delete(`/projects/${projectId}/members/${member.id}`)
       await loadMembers()
+      if (isSelf) {
+        setProjectId('')
+        setMembers([])
+      }
     } catch (requestError) {
-      setError(getApiErrorMessage(requestError, 'Anggota gagal dihapus.'))
+      setError(getApiErrorMessage(requestError, 'Keanggotaan proyek gagal diperbarui.'))
+    }
+  }
+
+  async function changeMemberRole(member, role) {
+    setError('')
+    try {
+      await api.patch(`/projects/${projectId}/members/${member.id}`, { role })
+      await loadMembers()
+    } catch (requestError) {
+      setError(getApiErrorMessage(requestError, 'Peran anggota gagal diubah.'))
     }
   }
 
   const activeProject = projects.find((project) => project.id === projectId)
+  const isProjectManager = activeProject?.projectRole === 'PROJECT_MANAGER'
 
   return (
     <>
@@ -142,7 +159,7 @@ export default function Team() {
             </div>
           </div>
 
-          {user?.role === 'PROJECT_MANAGER' && (
+          {isProjectManager && (
             <form className="member-search-form" onSubmit={searchMembers}>
               <label className="search-field">
                 <Search size={16} />
@@ -177,11 +194,23 @@ export default function Team() {
                   {member.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}
                 </div>
                 <h3>{member.name}</h3>
-                <span className="role-pill">{roleLabel(member.role)}</span>
+                {isProjectManager ? (
+                  <label className="form-label">
+                    Peran proyek
+                    <select
+                      value={member.role}
+                      onChange={(event) => changeMemberRole(member, event.target.value)}
+                      aria-label={`Ubah peran ${member.name}`}
+                    >
+                      <option value="PROJECT_MANAGER">Project Manager</option>
+                      <option value="TEAM_MEMBER">Anggota Tim</option>
+                    </select>
+                  </label>
+                ) : <span className="role-pill">{roleLabel(member.role)}</span>}
                 <p><Mail size={14} />{member.email}</p>
-                {user?.role === 'PROJECT_MANAGER' && member.id !== user.id && (
+                {((isProjectManager && member.id !== user.id) || member.id === user.id) && (
                   <button type="button" className="outline-btn full-btn" onClick={() => removeMember(member)}>
-                    <UserMinus size={15} /> Hapus dari proyek
+                    <UserMinus size={15} /> {member.id === user.id ? 'Keluar proyek' : 'Hapus dari proyek'}
                   </button>
                 )}
               </article>
