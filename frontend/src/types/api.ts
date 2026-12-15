@@ -1,6 +1,8 @@
 // Tipe data yang mengikuti respons backend Planora (lihat docs/API-CONTRACT.md).
 
 export type ProjectRole = 'PROJECT_MANAGER' | 'TEAM_MEMBER'
+export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE'
+export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH'
 
 export interface User {
   id: string
@@ -55,6 +57,53 @@ export interface Project {
     members: number
     tasks: number
   }
+}
+
+export interface ProjectMember extends User {
+  role: ProjectRole
+}
+
+export interface Task {
+  id: string
+  projectId: string
+  title: string
+  description: string | null
+  status: TaskStatus
+  priority: TaskPriority
+  deadline: string | null
+  assigneeId: string | null
+  assignee?: Pick<User, 'id' | 'name'> | null
+  project?: Pick<Project, 'id' | 'name'> | null
+}
+
+export interface ProjectProgress {
+  total: number
+  overdue: number
+  byStatus: Record<TaskStatus, number>
+  completedByDay: Record<string, number>
+}
+
+export interface TaskStatusHistoryEntry {
+  id: string
+  oldStatus: TaskStatus
+  newStatus: TaskStatus
+  changedAt: string
+  task: Pick<Task, 'title'>
+  changedBy: Pick<User, 'name'>
+}
+
+export interface ProjectComment {
+  id: string
+  userId: string
+  content: string
+  createdAt: string
+  user?: Pick<User, 'name'> | null
+}
+
+export interface NotificationPreferences {
+  taskAssignments: boolean
+  deadlineReminders: boolean
+  weeklySummary: boolean
 }
 
 export interface DashboardStats {

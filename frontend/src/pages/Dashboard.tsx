@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LayoutGrid, List, Plus, Search } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { useAuth } from '../auth/AuthContext'
 import api from '../lib/api'
 import { getApiErrorMessage } from '../lib/apiHelpers'
 import ProjectCard from '../components/ProjectCard'
@@ -32,6 +34,8 @@ interface DashboardResponse {
   data: { stats: DashboardStats }
 }
 
+const EMPTY_PROJECTS: Project[] = []
+
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div>
@@ -42,38 +46,33 @@ function Stat({ label, value }: { label: string; value: number }) {
 }
 
 export default function Dashboard() {
-  const [projects, setProjects] = useState<Project[]>([])
-  const [total, setTotal] = useState(0)
-  const [stats, setStats] = useState<DashboardStats | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const { user } = useAuth()
+  const dashboardQuery = useQuery({
+    queryKey: ['dashboard', user?.id],
+    enabled: Boolean(user),
+    queryFn: async () => {
+      const [projectsRes, dashboardRes] = await Promise.all([
+        api.get<ProjectsResponse>('/projects', { params: { limit: 100 } }),
+        api.get<DashboardResponse>('/dashboard'),
+      ])
+      return {
+        projects: projectsRes.data.data,
+        total: projectsRes.data.meta?.total ?? projectsRes.data.data.length,
+        stats: dashboardRes.data.data.stats,
+      }
+    },
+  })
+  const projects = dashboardQuery.data?.projects ?? EMPTY_PROJECTS
+  const total = dashboardQuery.data?.total ?? 0
+  const stats = dashboardQuery.data?.stats ?? null
+  const loading = dashboardQuery.isLoading
+  const error = dashboardQuery.error
+    ? getApiErrorMessage(dashboardQuery.error, 'Gagal memuat daftar proyek.')
+    : ''
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('updated')
   const [layout, setLayout] = useState<Layout>('grid')
   const [query, setQuery] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-    Promise.all([
-      api.get<ProjectsResponse>('/projects', { params: { limit: 100 } }),
-      api.get<DashboardResponse>('/dashboard'),
-    ])
-      .then(([projectsRes, dashboardRes]) => {
-        if (cancelled) return
-        setProjects(projectsRes.data.data)
-        setTotal(projectsRes.data.meta?.total ?? projectsRes.data.data.length)
-        setStats(dashboardRes.data.data.stats)
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setError(getApiErrorMessage(err, 'Gagal memuat daftar proyek.'))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   const counts = useMemo(() => {
     const running = projects.filter((p) => getProjectStatus(p) === 'Berjalan').length

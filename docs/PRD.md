@@ -50,7 +50,8 @@ Setiap proyek wajib memiliki frontend, backend, database, sistem login, hak akse
 ## 5. Teknologi Pengembangan
 
 - HTML5, CSS3, dan JavaScript (frontend menggunakan React 19, TypeScript, dan Vite).
-- Bootstrap atau Tailwind CSS diperbolehkan (pilihan: Tailwind CSS 4).
+- TanStack Query 5 digunakan untuk mengambil, menyimpan cache, dan menyegarkan data dashboard, tugas, dan detail proyek.
+- Frontend menggunakan Tailwind CSS 4 sebagai satu-satunya sistem styling; seluruh tampilan aplikasi memakai utility classes Tailwind.
 - Backend menggunakan Laravel, Express, Django, atau FastAPI (pilihan: Express 5 dengan Node.js dan TypeScript).
 - Database menggunakan MySQL, MariaDB, atau PostgreSQL (pilihan: PostgreSQL 16 dengan Prisma ORM 6).
 - Git dan GitHub (pilihan: Git dan GitHub).
