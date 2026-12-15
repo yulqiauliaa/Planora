@@ -13,13 +13,21 @@ Jalankan setiap bagian di terminal PowerShell terpisah.
 
 ### 1. Jalankan database
 
-Dari folder utama repository:
+Dari folder utama repository, siapkan environment Compose:
 
 ```powershell
-docker compose up -d db
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Database lokal menggunakan port `5432`. Konfigurasi awalnya ada di `docker-compose.yml`. Password `password123` hanya untuk database Docker lokal; jangan gunakan untuk database online.
+Isi `POSTGRES_PASSWORD` dengan nilai acak URL-safe. Untuk lokal maupun produksi, jangan gunakan password contoh atau menyimpan `.env` ke Git. Jalankan PostgreSQL dengan port hanya terikat ke komputer lokal:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
+```
+
+Port database lokal tersedia di `localhost:5432`; Compose produksi tidak memublikasikan port database.
+
+Jika memakai data lokal lama dari Compose sebelumnya, volume PostgreSQL tersebut memakai user `admin` dan password yang ditetapkan saat volume pertama kali dibuat (konfigurasi awal lama: `password123`). Cocokkan `.env` root dan `backend/.env` dengan kredensial volume itu; mengganti environment Compose tidak mengubah kredensial pada volume yang sudah terinisialisasi.
 
 ### 2. Siapkan dan jalankan backend
 
@@ -32,7 +40,7 @@ npm install
 Buka `backend/.env` dan sesuaikan:
 
 - `JWT_SECRET`: ganti placeholder dengan nilai acak minimal 32 karakter.
-- `DATABASE_URL`: contoh pada `.env.example` sudah sesuai dengan PostgreSQL lokal di `docker-compose.yml`.
+- `DATABASE_URL`: samakan user dan password dengan `POSTGRES_USER` dan `POSTGRES_PASSWORD` pada `.env` root.
 - `FRONTEND_URL` dan `FRONTEND_ORIGINS`: gunakan origin frontend yang ditampilkan Vite. Nilai awalnya `http://localhost:5173`.
 
 Lalu jalankan:
@@ -42,13 +50,13 @@ npm run db:generate
 npm run db:migrate
 ```
 
-Jika ingin akun Project Manager untuk pengujian, isi `SEED_MANAGER_EMAIL` dan `SEED_MANAGER_PASSWORD` terlebih dahulu. Password seed harus minimal 12 karakter. Kemudian jalankan:
+Untuk membuat akun, proyek, dan tugas contoh, isi `SEED_DEMO_EMAIL` dan `SEED_DEMO_PASSWORD` terlebih dahulu. Password seed harus minimal 12 karakter. Kemudian jalankan:
 
 ```powershell
 npm run db:seed
 ```
 
-Seed membuat atau memperbarui akun dengan email tersebut menjadi Project Manager. Jalankan hanya jika memang ingin membuat atau mengatur ulang akun manager.
+Seed membuat atau memperbarui akun demo beserta proyek contoh, menempatkan akun demo sebagai Project Manager pada proyek itu, dan membuat satu tugas contoh. Jalankan hanya pada database yang memang ingin diberi data demo.
 
 Terakhir, jalankan backend:
 
@@ -81,7 +89,7 @@ Untuk mengirim email pemulihan, isi `SMTP_USER`, `SMTP_APP_PASSWORD`, dan bila p
 
 Setelah setup pertama selesai, biasanya cukup:
 
-1. Pastikan Docker Desktop berjalan, lalu dari folder utama jalankan `docker compose up -d db`.
+1. Pastikan Docker Desktop berjalan, lalu dari folder utama jalankan `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db`.
 2. Jalankan `npm run dev` dari folder `backend` di satu terminal.
 3. Jalankan `npm run dev` dari folder `frontend` di terminal lain.
 
@@ -91,9 +99,32 @@ Tidak perlu mengulang `npm install`, migrasi, atau seed setiap kali menjalankan 
 
 Jika backend diarahkan ke Supabase, atur `DATABASE_URL` di `backend/.env` menggunakan connection string dari dashboard Supabase. Sesuaikan `FRONTEND_URL` dan `FRONTEND_ORIGINS` dengan origin frontend. Untuk database bersama, koordinasikan dengan tim lalu terapkan migrasi menggunakan `npx prisma migrate deploy` dari folder `backend`; jangan menjalankan `npm run db:migrate` pada database bersama.
 
+## Deploy ke VPS dengan Docker dan HTTPS
+
+1. Arahkan DNS `A` record domain ke alamat IP VPS. Buka firewall hanya untuk SSH, HTTP, dan HTTPS (port 22, 80, 443).
+2. Salin repository ke VPS, lalu salin `.env.example` menjadi `.env`.
+3. Isi `DOMAIN` tanpa skema (contoh `planora.example.com`), `POSTGRES_USER`, password PostgreSQL acak yang URL-safe, nama database, dan `JWT_SECRET` acak minimal 32 karakter. Jangan unggah atau commit `.env`.
+   Untuk email pemulihan kata sandi, konfigurasi `SMTP_USER`, `SMTP_APP_PASSWORD`, dan opsional `SMTP_FROM` di `.env`; gunakan Gmail App Password, bukan password akun.
+4. Dari folder repository, jalankan:
+
+   ```sh
+   docker compose up -d --build
+   ```
+
+   Compose menunggu database sehat, menerapkan migrasi, lalu menjalankan backend, frontend, dan Caddy. Caddy meminta serta memperpanjang sertifikat HTTPS otomatis. Hanya Caddy yang membuka port 80 dan 443; database dan aplikasi hanya dapat diakses melalui jaringan internal Compose.
+5. Periksa status dan log:
+
+   ```sh
+   docker compose ps
+   docker compose logs --tail=100
+   ```
+
+   Setelah status layanan sehat dan DNS aktif, buka `https://<DOMAIN>` lalu uji registrasi, login, proyek, dan tugas.
+
 ## Pemeriksaan dan penghentian
 
 - Backend: `npm test` dan `npm run build` dari folder `backend`.
+- Integrasi role proyek: jalankan pada database PostgreSQL khusus pengujian setelah migrasi diterapkan. Set `TEST_DATABASE_URL` ke database terpisah yang namanya mengandung `test`, set `DATABASE_URL` ke nilai yang sama, lalu jalankan `npm run test:integration`. Jangan arahkan tes ini ke database produksi atau database bersama.
 - Frontend: `npm run lint` dan `npm run build` dari folder `frontend`.
 - Hentikan server dengan `Ctrl+C` pada terminal masing-masing.
-- Hentikan database lokal dengan `docker compose down`. Jangan gunakan `docker compose down -v` jika ingin mempertahankan data lokal.
+- Hentikan database lokal dengan `docker compose -f docker-compose.yml -f docker-compose.dev.yml down`. Jangan gunakan `down -v` jika ingin mempertahankan data lokal.

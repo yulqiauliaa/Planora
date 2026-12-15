@@ -14,7 +14,6 @@ import type {
   AuthResult,
   ChangePasswordInput,
   User,
-  UserRole,
 } from '../types/api'
 
 export type AuthStatus = 'loading' | 'anonymous' | 'authenticated' | 'verification-error'
@@ -42,10 +41,12 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
-const allowedRoles = new Set<UserRole>(['PROJECT_MANAGER', 'TEAM_MEMBER'])
 
 function isValidUser(profile: User | undefined | null): profile is User {
-  return !!profile && allowedRoles.has(profile.role)
+  return !!profile
+    && typeof profile.id === 'string'
+    && typeof profile.name === 'string'
+    && typeof profile.email === 'string'
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

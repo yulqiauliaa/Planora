@@ -11,14 +11,15 @@ Kontrak ini menerjemahkan [PRD.md](./PRD.md), [ERD.png](./ERD.png), dan [Use Cas
 - Prefix endpoint: `/api`. Belum ada versioning URL; perubahan kontrak yang tidak kompatibel perlu disepakati sebelum rilis.
 - Format tanggal dan waktu: ISO 8601 dalam UTC.
 - ID: diperlakukan sebagai nilai opak oleh frontend; frontend tidak boleh mengasumsikan format atau membuat ID sendiri.
-- Role global mengikuti ERD: `PROJECT_MANAGER` dan `TEAM_MEMBER`.
-- Pengguna harus menjadi anggota proyek untuk mengakses data proyek, termasuk pengguna dengan role `PROJECT_MANAGER`.
-- Registrasi publik membuat akun dengan role `TEAM_MEMBER`; akun `PROJECT_MANAGER` dibuat melalui seed atau proses administrasi tim.
+- Role `PROJECT_MANAGER` dan `TEAM_MEMBER` melekat pada keanggotaan `ProjectMember`, bukan pada akun.
+- Pengguna harus menjadi anggota proyek untuk mengakses data proyek. Satu akun dapat memiliki role berbeda pada proyek yang berbeda.
+- Registrasi publik membuat akun tanpa role proyek. Pembuat proyek otomatis menjadi Project Manager pada proyek tersebut.
 
 ## 2. Autentikasi dan Keamanan
 
 - `POST /api/auth/login` menerima email dan password. Password disimpan di server menggunakan hashing bcrypt dan tidak pernah dikembalikan dalam respons.
-- `POST /api/auth/register` menerima nama, email, dan password; role akun baru selalu `TEAM_MEMBER`.
+- `POST /api/auth/register` menerima nama, email, dan password; role ditentukan saat pengguna menjadi anggota proyek.
+- Login dan registrasi dibatasi maksimal 10 percobaan per 15 menit per alamat IP.
 - Login menghasilkan JWT akses dengan masa berlaku **60 menit**. Kirim token pada setiap permintaan terproteksi:
 
   ```http
@@ -34,20 +35,24 @@ Kontrak ini menerjemahkan [PRD.md](./PRD.md), [ERD.png](./ERD.png), dan [Use Cas
 
 ## 3. Role dan Hak Akses
 
-| Aksi | Project manager | Anggota tim |
+| Aksi per proyek | Project manager | Anggota tim |
 |---|---:|---:|
 | Melihat proyek, tugas, komentar, dan progres proyek yang diikuti | Ya | Ya |
-| Membuat proyek; pembuat otomatis menjadi anggota proyek | Ya | Tidak |
-| Mengubah atau mengarsipkan proyek | Ya, jika anggota proyek | Tidak |
-| Melihat dan mengelola anggota proyek | Ya, jika anggota proyek | Melihat daftar anggota |
+| Membuat proyek; pembuat otomatis menjadi Project Manager | Ya | Ya |
+| Mengubah proyek | Ya, jika PM proyek | Tidak |
+| Mengarsipkan proyek | PM pembuat; PM lain setelah pembuat keluar | Tidak |
+| Melihat daftar anggota proyek | Ya | Ya |
+| Menambah anggota dan mengubah role anggota | Ya | Tidak |
+| Mengeluarkan anggota lain | Ya | Tidak |
+| Keluar dari proyek sendiri | Ya, jika masih ada PM lain | Ya |
 | Membuat, mengubah detail, menghapus, dan menetapkan penanggung jawab tugas | Ya, jika anggota proyek | Tidak |
-| Mengubah status tugas | Semua tugas dalam proyek yang diikuti | Hanya tugas yang ditugaskan kepadanya |
+| Mengubah status tugas | Semua tugas dalam proyek | Hanya tugas yang ditugaskan kepadanya |
 | Membaca riwayat status | Ya, jika anggota proyek | Ya, jika anggota proyek |
 | Membuat komentar pada tugas atau proyek | Ya, jika anggota proyek | Ya, jika anggota proyek |
 | Mengubah atau menghapus komentar | Hanya komentar sendiri | Hanya komentar sendiri |
 | Mencari pengguna untuk ditambahkan ke proyek | Ya | Tidak |
 
-Pengguna dengan role `PROJECT_MANAGER` tetap harus terdaftar sebagai anggota pada proyek terkait. Pengguna yang akan ditambahkan ke proyek harus memiliki akun. Penghapusan anggota yang masih memiliki tugas aktif sebagai penanggung jawab ditolak dengan `409 Conflict`; tugas perlu ditugaskan ulang terlebih dahulu.
+Role berlaku hanya pada proyek tempat keanggotaan tersebut tercatat. Setiap proyek aktif harus memiliki minimal satu PM. PM terakhir tidak dapat diturunkan, dikeluarkan, atau keluar (`409 Conflict`). Pengguna yang akan ditambahkan harus memiliki akun. Penghapusan anggota yang masih memiliki tugas aktif sebagai penanggung jawab juga ditolak dengan `409 Conflict`; tugas perlu ditugaskan ulang terlebih dahulu. Komentar hanya dapat diubah atau dihapus oleh pembuatnya, termasuk oleh PM.
 
 ## 4. Aturan Umum Endpoint
 
@@ -93,7 +98,7 @@ Pengguna dengan role `PROJECT_MANAGER` tetap harus terdaftar sebagai anggota pad
 | `401 Unauthorized` | Token tidak ada, tidak valid, atau kedaluwarsa; atau kredensial login salah. |
 | `403 Forbidden` | Pengguna terautentikasi tetapi role tidak mengizinkan aksi. |
 | `404 Not Found` | Resource tidak ada atau pengguna tidak memiliki akses ke proyeknya. |
-| `409 Conflict` | Duplikasi atau perubahan bertentangan dengan keadaan resource, misalnya email sudah terdaftar atau anggota masih memiliki tugas aktif. |
+| `409 Conflict` | Duplikasi atau perubahan bertentangan dengan keadaan resource, misalnya email sudah terdaftar, PM terakhir akan hilang, atau anggota masih memiliki tugas aktif. |
 | `429 Too Many Requests` | Batas permintaan pemulihan kata sandi tercapai; maksimal 5 permintaan per 15 menit per alamat IP. |
 | `502 Bad Gateway` | Pengiriman email pemulihan gagal. |
 | `503 Service Unavailable` | Penyedia email belum dikonfigurasi atau tidak dapat dihubungi. |
@@ -108,12 +113,12 @@ Semua endpoint memerlukan JWT kecuali `POST /api/auth/register`, `POST /api/auth
 | Method dan path | Hak akses | Request dan hasil |
 |---|---|---|
 | `GET /api/health` | Publik | Health check sederhana; tidak mengembalikan konfigurasi atau rahasia. Sudah tersedia pada backend awal. |
-| `POST /api/auth/register` | Publik | Body `{ "name": "...", "email": "...", "password": "..." }`; membuat akun `TEAM_MEMBER` dan mengembalikan access token serta profil pengguna. |
-| `POST /api/auth/login` | Publik | Body `{ "email": "...", "password": "..." }`; hasil access token dan profil pengguna. |
+| `POST /api/auth/register` | Publik, dibatasi laju permintaan | Body `{ "name": "...", "email": "...", "password": "..." }`; membuat akun tanpa role proyek dan mengembalikan access token serta profil pengguna. |
+| `POST /api/auth/login` | Publik, dibatasi laju permintaan | Body `{ "email": "...", "password": "..." }`; hasil access token dan profil pengguna. |
 | `POST /api/auth/forgot-password` | Publik, dibatasi laju permintaan | Body `{ "email": "..." }`; mengirim tautan pemulihan satu kali jika email terdaftar. Respons tidak membocorkan apakah akun ada. |
 | `POST /api/auth/reset-password` | Publik, dibatasi laju permintaan | Body `{ "token": "...", "password": "..." }`; token berlaku satu jam dan hanya dapat digunakan sekali. Semua sesi lama dibatalkan. |
-| `GET /api/auth/me` | Semua pengguna login | Profil pengguna dan role dari token terkini. |
-| `PATCH /api/auth/me` | Semua pengguna login | Body `{ "name": "..." }`; memperbarui nama profil. Email dan role tidak dapat diubah lewat endpoint ini. |
+| `GET /api/auth/me` | Semua pengguna login | Profil pengguna; role proyek diperoleh dari daftar keanggotaan proyek. |
+| `PATCH /api/auth/me` | Semua pengguna login | Body `{ "name": "..." }`; memperbarui nama profil. Email tidak dapat diubah lewat endpoint ini. |
 | `PATCH /api/auth/password` | Semua pengguna login | Body `{ "currentPassword": "...", "newPassword": "..." }`; verifikasi kata sandi lama, lalu menerbitkan token baru dan membatalkan sesi lama. |
 | `POST /api/auth/logout` | Semua pengguna login | Mengakhiri sesi di frontend; balas `204`. Token tetap berlaku sampai kedaluwarsa sesuai kebijakan v1. |
 | `GET /api/dashboard` | Semua pengguna login | Ringkasan proyek yang dapat diakses, tugas yang ditugaskan ke pengguna, tugas terlambat, dan progres ringkas. |
@@ -126,15 +131,16 @@ Semua endpoint memerlukan JWT kecuali `POST /api/auth/register`, `POST /api/auth
 
 | Method dan path | Hak akses | Request dan hasil |
 |---|---|---|
-| `GET /api/projects` | Semua pengguna login | Daftar proyek tempat pengguna menjadi anggota; mendukung `page`, `limit`, `search`. |
-| `POST /api/projects` | `PROJECT_MANAGER` | Body `{ "name": "...", "description": "..." }`; pembuat otomatis menjadi anggota. Balas `201`. |
-| `GET /api/projects/:projectId` | Anggota proyek | Detail proyek. |
+| `GET /api/projects` | Semua pengguna login | Daftar proyek tempat pengguna menjadi anggota, termasuk `projectRole` untuk setiap proyek; mendukung `page`, `limit`, `search`. |
+| `POST /api/projects` | Semua pengguna login | Body `{ "name": "...", "description": "..." }`; pembuat otomatis menjadi anggota dengan role `PROJECT_MANAGER`. Balas `201`. |
+| `GET /api/projects/:projectId` | Anggota proyek | Detail proyek, termasuk `projectRole` pengguna aktif pada proyek tersebut. |
 | `PATCH /api/projects/:projectId` | `PROJECT_MANAGER` anggota proyek | Perbarui `name` dan/atau `description`. |
-| `DELETE /api/projects/:projectId` | `PROJECT_MANAGER` anggota proyek | Arsipkan proyek dengan mengisi `deletedAt`; balas `204`. Data anggota, tugas, komentar, dan riwayat dipertahankan. |
-| `GET /api/projects/:projectId/members` | Anggota proyek | Daftar anggota proyek. |
-| `GET /api/projects/:projectId/member-candidates?search=...` | `PROJECT_MANAGER` anggota proyek | Cari akun yang belum menjadi anggota; hanya mengembalikan ID, nama, email, dan role, tidak termasuk password atau data autentikasi. |
-| `POST /api/projects/:projectId/members` | `PROJECT_MANAGER` anggota proyek | Body `{ "userId": "..." }`; menambahkan anggota. Duplikasi balas `409`; balas `201` jika berhasil. |
-| `DELETE /api/projects/:projectId/members/:userId` | `PROJECT_MANAGER` anggota proyek | Hapus keanggotaan. Ditolak `409` jika masih ada tugas aktif yang ditugaskan kepada pengguna. |
+| `DELETE /api/projects/:projectId` | PM pembuat proyek; PM lain setelah pembuat keluar | Arsipkan proyek dengan mengisi `deletedAt`; balas `204`. Data anggota, tugas, komentar, dan riwayat dipertahankan. |
+| `GET /api/projects/:projectId/members` | Anggota proyek | Daftar profil anggota dengan role keanggotaan proyek dan `joinedAt`. |
+| `GET /api/projects/:projectId/member-candidates?search=...` | `PROJECT_MANAGER` anggota proyek | Cari akun yang belum menjadi anggota; pencarian minimal 2 karakter dan dibatasi laju permintaan. Mengembalikan ID, nama, dan email, tanpa data autentikasi. |
+| `POST /api/projects/:projectId/members` | `PROJECT_MANAGER` anggota proyek | Body `{ "userId": "..." }`; menambahkan anggota sebagai `TEAM_MEMBER`. Duplikasi balas `409`; balas `201` jika berhasil. |
+| `PATCH /api/projects/:projectId/members/:userId` | `PROJECT_MANAGER` anggota proyek | Body `{ "role": "PROJECT_MANAGER" }` atau `{ "role": "TEAM_MEMBER" }`; perubahan yang menghilangkan PM terakhir ditolak `409`. |
+| `DELETE /api/projects/:projectId/members/:userId` | PM untuk anggota lain; semua anggota untuk dirinya sendiri | Hapus keanggotaan atau keluar dari proyek. Ditolak `409` untuk PM terakhir atau jika masih ada tugas aktif yang ditugaskan kepada target. |
 
 ### Tugas dan status
 
@@ -204,8 +210,7 @@ Respons `200`:
     "user": {
       "id": "<id>",
       "name": "Nama Anggota",
-      "email": "anggota@example.test",
-      "role": "TEAM_MEMBER"
+      "email": "anggota@example.test"
     }
   }
 }
@@ -297,11 +302,11 @@ sequenceDiagram
 ## 9. Implementasi dan Pengaturan Lokal
 
 - Backend mengimplementasikan autentikasi, dashboard, proyek dan anggota, tugas dan progres, komentar, serta riwayat status melalui router di `backend/src/routes/`.
-- Registrasi publik hanya membuat akun `TEAM_MEMBER`; akun manager dibuat menggunakan perintah seed.
-- Salin `backend/.env.example` ke `backend/.env`, atur `DATABASE_URL`, `JWT_SECRET` minimal 32 karakter, dan kredensial opsional untuk seed manager.
+- Registrasi publik membuat akun tanpa role global; role Project Manager diberikan pada keanggotaan proyek. Seed demo opsional membuat satu akun, satu proyek, dan satu tugas contoh.
+- Salin `backend/.env.example` ke `backend/.env`, atur `DATABASE_URL`, `JWT_SECRET` minimal 32 karakter, dan kredensial opsional untuk seed demo.
 - Untuk pemulihan kata sandi, atur `FRONTEND_URL`, `SMTP_USER`, dan `SMTP_APP_PASSWORD` (Google App Password untuk Gmail); `SMTP_HOST` dan `SMTP_PORT` default ke Gmail SMTP `smtp.gmail.com:587`. Jangan commit kredensial SMTP.
-- Setelah perubahan schema akun, tinjau migrasi baru dan terapkan dengan `npx prisma migrate deploy` ke database bersama hanya setelah koordinasi tim.
+- Setelah perubahan schema role, tinjau migrasi baru dan terapkan dengan `npx prisma migrate deploy` ke database bersama hanya setelah backup dan koordinasi tim.
 - Dari folder `backend`, jalankan `npm run db:generate`, `npm run db:migrate`, `npm run db:seed`, lalu `npm run dev`. Frontend dijalankan dari folder `frontend` menggunakan `npm run dev`.
-- ERD perlu menetapkan enum `User.role` (`PROJECT_MANAGER`, `TEAM_MEMBER`), enum status (`TODO`, `IN_PROGRESS`, `DONE`), enum prioritas (`LOW`, `MEDIUM`, `HIGH`), constraint unik untuk email dan pasangan anggota-proyek, serta `deletedAt` nullable pada `Project` dan `Task`.
+- ERD perlu menetapkan enum `ProjectRole` pada `ProjectMember` (`PROJECT_MANAGER`, `TEAM_MEMBER`), enum status (`TODO`, `IN_PROGRESS`, `DONE`), enum prioritas (`LOW`, `MEDIUM`, `HIGH`), constraint unik untuk email dan pasangan anggota-proyek, serta `deletedAt` nullable pada `Project` dan `Task`.
 - Tambahkan `ProjectComment` ke ERD untuk memenuhi ketentuan komentar proyek pada PRD. Perbarui use case agar memuat lihat/tambah/ubah/hapus komentar proyek.
 - Tambahkan `updatedAt` pada model komentar jika komentar dapat diedit; perubahan status tetap tercatat di `TaskStatusLog`.

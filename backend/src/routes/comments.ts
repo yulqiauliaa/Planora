@@ -20,7 +20,7 @@ router.get('/projects/:projectId/comments', async (req, res, next) => {
         orderBy: { createdAt: 'asc' },
         skip,
         take: limit,
-        include: { user: { select: { id: true, name: true, role: true } } },
+        include: { user: { select: { id: true, name: true } } },
       }),
       prisma.projectComment.count({ where }),
     ]);
@@ -37,7 +37,7 @@ router.post('/projects/:projectId/comments', async (req, res, next) => {
     const content = requiredString(req.body?.content, 'Komentar', 4000);
     const comment = await prisma.projectComment.create({
       data: { projectId: req.params.projectId, userId: auth.userId, content },
-      include: { user: { select: { id: true, name: true, role: true } } },
+      include: { user: { select: { id: true, name: true } } },
     });
     res.status(201).json({ data: comment });
   } catch (error) {
@@ -58,7 +58,7 @@ router.patch('/projects/:projectId/comments/:commentId', async (req, res, next) 
     const updated = await prisma.projectComment.update({
       where: { id: comment.id },
       data: { content },
-      include: { user: { select: { id: true, name: true, role: true } } },
+      include: { user: { select: { id: true, name: true } } },
     });
     res.json({ data: updated });
   } catch (error) {
@@ -95,7 +95,7 @@ router.get('/tasks/:taskId/comments', async (req, res, next) => {
         orderBy: { createdAt: 'asc' },
         skip,
         take: limit,
-        include: { user: { select: { id: true, name: true, role: true } } },
+        include: { user: { select: { id: true, name: true } } },
       }),
       prisma.taskComment.count({ where }),
     ]);
@@ -112,7 +112,7 @@ router.post('/tasks/:taskId/comments', async (req, res, next) => {
     const content = requiredString(req.body?.content, 'Komentar', 4000);
     const comment = await prisma.taskComment.create({
       data: { taskId: req.params.taskId, userId: auth.userId, content },
-      include: { user: { select: { id: true, name: true, role: true } } },
+      include: { user: { select: { id: true, name: true } } },
     });
     res.status(201).json({ data: comment });
   } catch (error) {
@@ -133,7 +133,7 @@ router.patch('/tasks/:taskId/comments/:commentId', async (req, res, next) => {
     const updated = await prisma.taskComment.update({
       where: { id: comment.id },
       data: { content },
-      include: { user: { select: { id: true, name: true, role: true } } },
+      include: { user: { select: { id: true, name: true } } },
     });
     res.json({ data: updated });
   } catch (error) {

@@ -1,27 +1,36 @@
-import { UserRole } from '@prisma/client';
+import { ProjectRole } from '@prisma/client';
 import { prisma } from './prisma';
 import { ApiError, forbidden, notFound } from './errors';
 
-export async function requireProjectMember(projectId: string, userId: string) {
-  const project = await prisma.project.findFirst({
+async function findProjectMembership(projectId: string, userId: string) {
+  const membership = await prisma.projectMember.findFirst({
     where: {
-      id: projectId,
-      deletedAt: null,
-      members: { some: { userId } },
+      projectId,
+      userId,
+      project: { deletedAt: null },
     },
+    include: { project: true },
   });
-  if (!project) throw notFound('Proyek tidak ditemukan.');
-  return project;
+  if (!membership) throw notFound('Proyek tidak ditemukan.');
+  return membership;
 }
 
-export async function requireProjectManager(
-  projectId: string,
-  userId: string,
-  role: UserRole,
-) {
-  const project = await requireProjectMember(projectId, userId);
-  if (role !== UserRole.PROJECT_MANAGER) throw forbidden('Hanya Project Manager yang dapat melakukan aksi ini.');
-  return project;
+export async function requireProjectMember(projectId: string, userId: string) {
+  const membership = await findProjectMembership(projectId, userId);
+  return membership.project;
+}
+
+export async function requireProjectRole(projectId: string, userId: string) {
+  const membership = await findProjectMembership(projectId, userId);
+  return membership.role;
+}
+
+export async function requireProjectManager(projectId: string, userId: string) {
+  const membership = await findProjectMembership(projectId, userId);
+  if (membership.role !== ProjectRole.PROJECT_MANAGER) {
+    throw forbidden('Hanya Project Manager proyek yang dapat melakukan aksi ini.');
+  }
+  return membership.project;
 }
 
 export async function requireTaskMember(taskId: string, userId: string) {

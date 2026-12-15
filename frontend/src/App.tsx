@@ -12,9 +12,9 @@ import { GuestRoute, ProtectedRoute } from './auth/ProtectedRoute'
 
 function NotFound() {
   return (
-    <section className="empty-state">
-      <h1>Halaman tidak ditemukan</h1>
-      <p>Alamat yang dibuka tidak tersedia.</p>
+    <section className="rounded-xl border border-neutral-200 bg-white p-8 text-center">
+      <h1 className="text-xl font-semibold text-neutral-900">Halaman tidak ditemukan</h1>
+      <p className="mt-2 text-sm text-neutral-500">Alamat yang dibuka tidak tersedia.</p>
     </section>
   )
 }

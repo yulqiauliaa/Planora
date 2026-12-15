@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LayoutGrid, List, Plus, Search } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { useAuth } from '../auth/AuthContext'
 import api from '../lib/api'
 import { getApiErrorMessage } from '../lib/apiHelpers'
-import { useAuth } from '../auth/AuthContext'
 import ProjectCard from '../components/ProjectCard'
 import { getProjectStatus } from '../lib/projectStatus'
 import { inputClass, primaryButtonClass } from '../lib/styles'
@@ -33,6 +34,8 @@ interface DashboardResponse {
   data: { stats: DashboardStats }
 }
 
+const EMPTY_PROJECTS: Project[] = []
+
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div>
@@ -44,38 +47,32 @@ function Stat({ label, value }: { label: string; value: number }) {
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const [projects, setProjects] = useState<Project[]>([])
-  const [total, setTotal] = useState(0)
-  const [stats, setStats] = useState<DashboardStats | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const dashboardQuery = useQuery({
+    queryKey: ['dashboard', user?.id],
+    enabled: Boolean(user),
+    queryFn: async () => {
+      const [projectsRes, dashboardRes] = await Promise.all([
+        api.get<ProjectsResponse>('/projects', { params: { limit: 100 } }),
+        api.get<DashboardResponse>('/dashboard'),
+      ])
+      return {
+        projects: projectsRes.data.data,
+        total: projectsRes.data.meta?.total ?? projectsRes.data.data.length,
+        stats: dashboardRes.data.data.stats,
+      }
+    },
+  })
+  const projects = dashboardQuery.data?.projects ?? EMPTY_PROJECTS
+  const total = dashboardQuery.data?.total ?? 0
+  const stats = dashboardQuery.data?.stats ?? null
+  const loading = dashboardQuery.isLoading
+  const error = dashboardQuery.error
+    ? getApiErrorMessage(dashboardQuery.error, 'Gagal memuat daftar proyek.')
+    : ''
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('updated')
   const [layout, setLayout] = useState<Layout>('grid')
   const [query, setQuery] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-    Promise.all([
-      api.get<ProjectsResponse>('/projects', { params: { limit: 100 } }),
-      api.get<DashboardResponse>('/dashboard'),
-    ])
-      .then(([projectsRes, dashboardRes]) => {
-        if (cancelled) return
-        setProjects(projectsRes.data.data)
-        setTotal(projectsRes.data.meta?.total ?? projectsRes.data.data.length)
-        setStats(dashboardRes.data.data.stats)
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setError(getApiErrorMessage(err, 'Gagal memuat daftar proyek.'))
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   const counts = useMemo(() => {
     const running = projects.filter((p) => getProjectStatus(p) === 'Berjalan').length
@@ -97,8 +94,6 @@ export default function Dashboard() {
   }, [projects, filter, sort, query])
 
   const memberTotal = projects.reduce((sum, p) => sum + p._count.members, 0)
-  const canCreate = user?.role === 'PROJECT_MANAGER'
-
   return (
     <div>
       <p className="text-[11px] text-neutral-400">
@@ -110,11 +105,9 @@ export default function Dashboard() {
           <h1 className="text-3xl font-semibold tracking-tight text-neutral-950 sm:text-[34px]">Daftar Proyek</h1>
           <p className="mt-2 text-xs text-neutral-500">Pantau proyek yang kamu ikuti dan lihat perkembangannya.</p>
         </div>
-        {canCreate && (
-          <Link to="/project/new" className={primaryButtonClass}>
-            <Plus className="h-4 w-4" aria-hidden="true" /> Proyek Baru
-          </Link>
-        )}
+        <Link to="/project/new" className={primaryButtonClass}>
+          <Plus className="h-4 w-4" aria-hidden="true" /> Proyek Baru
+        </Link>
       </div>
 
       <section
@@ -219,9 +212,7 @@ export default function Dashboard() {
             </p>
             <p className="mt-1 text-xs text-neutral-500">
               {projects.length === 0
-                ? canCreate
-                  ? 'Mulai dengan membuat proyek pertamamu.'
-                  : 'Kamu akan melihat proyek di sini setelah ditambahkan ke sebuah proyek.'
+                ? 'Mulai dengan membuat proyek pertamamu.'
                 : 'Coba ubah kata kunci atau filter status.'}
             </p>
           </div>

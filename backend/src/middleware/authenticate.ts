@@ -1,6 +1,5 @@
 import type { RequestHandler } from 'express';
 import jwt, { type JwtPayload } from 'jsonwebtoken';
-import { UserRole } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { ApiError } from '../lib/errors';
 
@@ -37,17 +36,16 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
 
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, role: true, sessionVersion: true },
+      select: { id: true, sessionVersion: true },
     });
     if (
       !user
-      || !Object.values(UserRole).includes(user.role)
       || payload.sessionVersion !== user.sessionVersion
     ) {
       throw new ApiError(401, 'UNAUTHORIZED', 'Akun tidak ditemukan atau tidak aktif.');
     }
 
-    req.auth = { userId: user.id, role: user.role };
+    req.auth = { userId: user.id };
     next();
   } catch (error) {
     next(error);

@@ -3,19 +3,15 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Lightbulb, Lock } from 'lucide-react'
 import api from '../lib/api'
 import { getApiErrorMessage } from '../lib/apiHelpers'
-import { useAuth } from '../auth/AuthContext'
 import { inputClass, outlineButtonClass, primaryButtonClass } from '../lib/styles'
 import type { ApiEnvelope, Project } from '../types/api'
 
 export default function NewProject() {
   const navigate = useNavigate()
-  const { user } = useAuth()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
-
-  const canCreate = user?.role === 'PROJECT_MANAGER'
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -51,12 +47,6 @@ export default function NewProject() {
       <h1 className="mt-3 text-3xl font-semibold tracking-tight text-neutral-950 sm:text-[34px]">Buat Proyek Baru</h1>
       <p className="mt-2 text-xs text-neutral-500">Siapkan ruang kerja untuk tim dan mulai atur tugasnya.</p>
 
-      {!canCreate && (
-        <p role="alert" className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-          Hanya Project Manager yang dapat membuat proyek baru.
-        </p>
-      )}
-
       <div className="mt-7 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <form
           onSubmit={handleSubmit}
@@ -74,7 +64,7 @@ export default function NewProject() {
                 onChange={(e) => setName(e.target.value)}
                 maxLength={120}
                 placeholder="Contoh: Redesain Aplikasi Mobile"
-                disabled={!canCreate || submitting}
+                disabled={submitting}
                 className={inputClass}
               />
             </div>
@@ -89,7 +79,7 @@ export default function NewProject() {
                 rows={5}
                 maxLength={1000}
                 placeholder="Jelaskan tujuan, ruang lingkup, dan hasil yang diharapkan."
-                disabled={!canCreate || submitting}
+                disabled={submitting}
                 className={`${inputClass} resize-y`}
               />
             </div>
@@ -105,7 +95,7 @@ export default function NewProject() {
             <Link to="/" className={outlineButtonClass}>
               Batal
             </Link>
-            <button type="submit" disabled={!canCreate || submitting} className={primaryButtonClass}>
+            <button type="submit" disabled={submitting} className={primaryButtonClass}>
               {submitting ? 'Membuat…' : 'Buat proyek'}
             </button>
           </div>

@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import bcrypt from 'bcrypt';
-import { UserRole } from '@prisma/client';
 import { rateLimit } from 'express-rate-limit';
 import type { Transporter } from 'nodemailer';
 import { prisma } from '../lib/prisma';
@@ -12,7 +11,18 @@ import { createPasswordResetToken, hashPasswordResetToken } from '../lib/passwor
 
 const router = Router();
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const publicUser = (user: { id: string; name: string; email: string; role: UserRole }) => user;
+const publicUser = ({ id, name, email }: { id: string; name: string; email: string }) => ({
+  id,
+  name,
+  email,
+});
+const authRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: { code: 'RATE_LIMITED', message: 'Terlalu banyak percobaan. Coba lagi nanti.' } },
+});
 const resetRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -32,7 +42,7 @@ function passwordValue(value: unknown, label: string): string {
   return value;
 }
 
-router.post('/register', async (req, res, next) => {
+router.post('/register', authRateLimit, async (req, res, next) => {
   try {
     const name = requiredString(req.body?.name, 'Nama', 100);
     const email = requiredString(req.body?.email, 'Email', 254).toLowerCase();
@@ -45,8 +55,8 @@ router.post('/register', async (req, res, next) => {
 
     const passwordHash = await bcrypt.hash(password, 12);
     const user = await prisma.user.create({
-      data: { name, email, passwordHash, role: UserRole.TEAM_MEMBER },
-      select: { id: true, name: true, email: true, role: true, sessionVersion: true },
+      data: { name, email, passwordHash },
+      select: { id: true, name: true, email: true, sessionVersion: true },
     });
 
     res.status(201).json({
@@ -162,7 +172,7 @@ router.post('/reset-password', resetRateLimit, async (req, res, next) => {
   }
 });
 
-router.post('/login', async (req, res, next) => {
+router.post('/login', authRateLimit, async (req, res, next) => {
   try {
     const email = requiredString(req.body?.email, 'Email', 254).toLowerCase();
     const password = req.body?.password;
@@ -196,7 +206,7 @@ router.patch('/me', authenticate, async (req, res, next) => {
     const user = await prisma.user.update({
       where: { id: userId },
       data: { name },
-      select: { id: true, name: true, email: true, role: true },
+      select: { id: true, name: true, email: true },
     });
     res.json({ data: publicUser(user) });
   } catch (error) {
@@ -228,7 +238,7 @@ router.patch('/password', authenticate, async (req, res, next) => {
     const updated = await prisma.user.update({
       where: { id: userId },
       data: { passwordHash, sessionVersion: { increment: 1 } },
-      select: { id: true, name: true, email: true, role: true, sessionVersion: true },
+      select: { id: true, name: true, email: true, sessionVersion: true },
     });
     res.json({
       data: {
@@ -248,7 +258,7 @@ router.get('/me', authenticate, async (req, res, next) => {
     const { userId } = requireAuth(req);
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, name: true, email: true, role: true },
+      select: { id: true, name: true, email: true },
     });
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Akun tidak ditemukan.');
     res.json({ data: user });

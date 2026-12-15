@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { TaskStatus } from '@prisma/client';
+import { ProjectRole, TaskStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { authenticate, requireAuth } from '../middleware/authenticate';
 
@@ -26,6 +26,11 @@ router.get('/', async (req, res, next) => {
         take: 100,
         include: {
           _count: { select: { members: true, tasks: { where: { deletedAt: null } } } },
+          members: {
+            where: { userId: auth.userId },
+            select: { role: true },
+            take: 1,
+          },
         },
       }),
       prisma.task.count({ where: activeTaskScope }),
@@ -52,9 +57,14 @@ router.get('/', async (req, res, next) => {
         },
       }),
     ]);
+    const projectData = projects.map(({ members, ...project }) => {
+      const membership = members[0];
+      if (!membership) throw new Error('Dashboard returned a project without its membership.');
+      return { ...project, projectRole: membership.role };
+    });
     res.json({
       data: {
-        projects,
+        projects: projectData,
         stats: {
           totalProjects: projects.length,
           totalTasks,

@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { Prisma, TaskPriority, TaskStatus, UserRole } from '@prisma/client';
+import { Prisma, ProjectRole, TaskPriority, TaskStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { ApiError, badRequest, conflict, notFound } from '../lib/errors';
 import { enumValue, optionalString, pagination, parseDate, requiredString } from '../lib/validation';
-import { requireProjectManager, requireProjectMember, requireTaskMember } from '../lib/project-access';
+import { requireProjectManager, requireProjectMember, requireProjectRole, requireTaskMember } from '../lib/project-access';
 import { isAllowedTaskStatusTransition } from '../lib/task-status';
 import { authenticate, requireAuth } from '../middleware/authenticate';
 
@@ -74,7 +74,7 @@ router.get('/projects/:projectId/tasks', async (req, res, next) => {
 router.post('/projects/:projectId/tasks', async (req, res, next) => {
   try {
     const auth = requireAuth(req);
-    await requireProjectManager(req.params.projectId, auth.userId, auth.role);
+    await requireProjectManager(req.params.projectId, auth.userId);
     const title = requiredString(req.body?.title, 'Judul tugas', 200);
     const description = optionalString(req.body?.description, 'Deskripsi tugas');
     const priority = req.body?.priority === undefined
@@ -125,7 +125,7 @@ router.patch('/tasks/:taskId', async (req, res, next) => {
   try {
     const auth = requireAuth(req);
     const task = await requireTaskMember(req.params.taskId, auth.userId);
-    await requireProjectManager(task.projectId, auth.userId, auth.role);
+    await requireProjectManager(task.projectId, auth.userId);
     const body = req.body ?? {};
     const data: Prisma.TaskUpdateInput = {};
     if ('title' in body) data.title = requiredString(body.title, 'Judul tugas', 200);
@@ -158,7 +158,8 @@ router.patch('/tasks/:taskId/status', async (req, res, next) => {
     const auth = requireAuth(req);
     const task = await requireTaskMember(req.params.taskId, auth.userId);
     const nextStatus = enumValue(req.body?.status, statuses, 'Status');
-    const canManage = auth.role === UserRole.PROJECT_MANAGER;
+    const projectRole = await requireProjectRole(task.projectId, auth.userId);
+    const canManage = projectRole === ProjectRole.PROJECT_MANAGER;
     if (!canManage && task.assigneeId !== auth.userId) {
       throw new ApiError(403, 'FORBIDDEN', 'Anggota hanya dapat mengubah status tugas yang ditugaskan kepadanya.');
     }
@@ -193,7 +194,7 @@ router.delete('/tasks/:taskId', async (req, res, next) => {
   try {
     const auth = requireAuth(req);
     const task = await requireTaskMember(req.params.taskId, auth.userId);
-    await requireProjectManager(task.projectId, auth.userId, auth.role);
+    await requireProjectManager(task.projectId, auth.userId);
     await prisma.task.update({ where: { id: task.id }, data: { deletedAt: new Date() } });
     res.status(204).end();
   } catch (error) {

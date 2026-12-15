@@ -1,18 +1,35 @@
 import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { Bell, ShieldCheck, SlidersHorizontal, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import api from '../lib/api'
 import { getApiErrorMessage } from '../lib/apiHelpers'
+import {
+  dataNoteClass,
+  eyebrowClass,
+  errorMessageClass,
+  formLabelClass,
+  inputClass,
+  mutedTextClass,
+  pageHeadingClass,
+  primaryButtonClass,
+  sectionHeadingClass,
+  sectionTitleClass,
+} from '../lib/styles'
+import type { ApiEnvelope, NotificationPreferences } from '../types/api'
+
+type SettingsTab = 'Profil' | 'Notifikasi' | 'Keamanan' | 'Preferensi'
+type PreferenceKey = keyof NotificationPreferences
 
 const settingsTabs = [
   ['Profil', UserRound],
   ['Notifikasi', Bell],
   ['Keamanan', ShieldCheck],
   ['Preferensi', SlidersHorizontal],
-]
+] as const satisfies readonly (readonly [SettingsTab, typeof UserRound])[]
 
-const defaultPreferences = {
+const defaultPreferences: NotificationPreferences = {
   taskAssignments: true,
   deadlineReminders: true,
   weeklySummary: false,
@@ -22,15 +39,11 @@ const notificationLabels = [
   ['taskAssignments', 'Tugas ditugaskan kepada Anda'],
   ['deadlineReminders', 'Pengingat tenggat tugas'],
   ['weeklySummary', 'Ringkasan mingguan'],
-]
-
-function roleLabel(role) {
-  return role === 'PROJECT_MANAGER' ? 'Project Manager' : 'Anggota Tim'
-}
+] as const satisfies readonly (readonly [PreferenceKey, string])[]
 
 export default function Settings() {
   const { user, updateProfile, changePassword } = useAuth()
-  const [tab, setTab] = useState('Profil')
+  const [tab, setTab] = useState<SettingsTab>('Profil')
   const [name, setName] = useState(user?.name || '')
   const [preferences, setPreferences] = useState(defaultPreferences)
   const [preferencesLoading, setPreferencesLoading] = useState(true)
@@ -40,10 +53,6 @@ export default function Settings() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-
-  useEffect(() => {
-    setName(user?.name || '')
-  }, [user?.name])
 
   useEffect(() => {
     let active = true
@@ -65,7 +74,7 @@ export default function Settings() {
     setNotice('')
   }
 
-  async function saveProfile(event) {
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     clearFeedback()
     setBusy(true)
@@ -79,12 +88,12 @@ export default function Settings() {
     }
   }
 
-  async function savePreferences(event) {
+  async function savePreferences(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     clearFeedback()
     setBusy(true)
     try {
-      const { data } = await api.patch('/settings', preferences)
+      const { data } = await api.patch<ApiEnvelope<NotificationPreferences>>('/settings', preferences)
       setPreferences({ ...defaultPreferences, ...data.data })
       setNotice('Preferensi berhasil disimpan.')
     } catch (requestError) {
@@ -94,7 +103,7 @@ export default function Settings() {
     }
   }
 
-  async function savePassword(event) {
+  async function savePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     clearFeedback()
     if (newPassword !== confirmPassword) {
@@ -116,28 +125,30 @@ export default function Settings() {
     }
   }
 
-  function togglePreference(key) {
+  function togglePreference(key: PreferenceKey) {
     setPreferences((current) => ({ ...current, [key]: !current[key] }))
   }
 
   return (
     <>
-      <div className="page-heading">
+      <div className={pageHeadingClass}>
         <div>
-          <div className="eyebrow">WORKSPACE / PREFERENCES</div>
-          <h1>Pengaturan</h1>
-          <p className="muted">Kelola profil, keamanan, dan preferensi akun Anda.</p>
+          <div className={eyebrowClass}>WORKSPACE / PREFERENCES</div>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-neutral-950">Pengaturan</h1>
+          <p className={mutedTextClass}>Kelola profil, keamanan, dan preferensi akun Anda.</p>
         </div>
       </div>
 
-      <div className="settings-layout">
-        <aside className="settings-menu" aria-label="Kategori pengaturan">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[175px_minmax(0,1fr)_190px]">
+        <aside className="flex gap-1 overflow-x-auto rounded-xl border border-neutral-200 bg-white p-2 lg:grid" aria-label="Kategori pengaturan">
           {settingsTabs.map(([title, Icon]) => (
             <button
               type="button"
               key={title}
               onClick={() => { setTab(title); clearFeedback() }}
-              className={tab === title ? 'settings-tab active' : 'settings-tab'}
+              className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs transition ${
+                tab === title ? 'bg-[#edf5e3] font-semibold text-[#455d32]' : 'text-neutral-500 hover:bg-neutral-50'
+              }`}
               aria-pressed={tab === title}
             >
               <Icon size={17} />{title}
@@ -145,22 +156,27 @@ export default function Settings() {
           ))}
         </aside>
 
-        <section className="settings-panel" aria-live="polite">
-          <div className="section-heading">
+        <section className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-6" aria-live="polite">
+          <div className={sectionHeadingClass}>
             <div>
-              <h2>{tab}</h2>
-              <p className="muted">{tabDescription(tab)}</p>
+              <h2 className={sectionTitleClass}>{tab}</h2>
+              <p className={mutedTextClass}>{tabDescription(tab)}</p>
             </div>
           </div>
 
-          {error && <p className="auth-error" role="alert">{error}</p>}
-          {notice && <p className="success-message" role="status">{notice}</p>}
+          {error && <p className={errorMessageClass} role="alert">{error}</p>}
+          {notice && (
+            <p className="my-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-xs leading-relaxed text-green-800" role="status">
+              {notice}
+            </p>
+          )}
 
           {tab === 'Profil' && (
             <form onSubmit={saveProfile}>
-              <label className="form-label" htmlFor="profile-name">
+              <label className={formLabelClass} htmlFor="profile-name">
                 Nama lengkap
                 <input
+                  className={inputClass}
                   id="profile-name"
                   name="name"
                   autoComplete="name"
@@ -170,16 +186,12 @@ export default function Settings() {
                   onChange={(event) => setName(event.target.value)}
                 />
               </label>
-              <label className="form-label" htmlFor="profile-email">
+              <label className={formLabelClass} htmlFor="profile-email">
                 Alamat email
-                <input id="profile-email" value={user?.email || ''} disabled />
+                <input className={inputClass} id="profile-email" value={user?.email || ''} disabled />
               </label>
-              <label className="form-label" htmlFor="profile-role">
-                Peran
-                <input id="profile-role" value={roleLabel(user?.role)} disabled />
-              </label>
-              <p className="data-note">Email dan peran dikelola dengan aman dan tidak dapat diubah dari halaman ini.</p>
-              <button type="submit" className="primary-btn" disabled={busy || !name.trim()}>
+              <p className={dataNoteClass}>Peran ditentukan untuk setiap proyek dan ditampilkan di daftar proyek.</p>
+              <button type="submit" className={primaryButtonClass} disabled={busy || !name.trim()}>
                 {busy ? 'Menyimpan...' : 'Simpan Perubahan'}
               </button>
             </form>
@@ -187,25 +199,27 @@ export default function Settings() {
 
           {tab === 'Notifikasi' && (
             <form onSubmit={savePreferences}>
-              <p className="data-note">
+              <p className={dataNoteClass}>
                 Simpan preferensi pemberitahuan akun. Pengiriman notifikasi otomatis belum termasuk fitur inti proposal.
               </p>
               {notificationLabels.map(([key, label]) => (
-                <div className="toggle-row" key={key}>
+                <div className="flex items-center justify-between gap-3 border-b border-neutral-100 py-4 text-xs text-neutral-700" key={key}>
                   <span>{label}</span>
                   <button
                     type="button"
-                    className={preferences[key] ? 'toggle on' : 'toggle'}
+                    className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-full p-0.5 transition ${
+                      preferences[key] ? 'bg-[#a9ca7a]' : 'bg-neutral-300'
+                    }`}
                     role="switch"
                     aria-checked={preferences[key]}
                     aria-label={label}
                     onClick={() => togglePreference(key)}
                   >
-                    <i />
+                    <span className={`block h-4 w-4 rounded-full bg-white transition-transform ${preferences[key] ? 'translate-x-4' : 'translate-x-0'}`} />
                   </button>
                 </div>
               ))}
-              <button type="submit" className="primary-btn settings-save" disabled={busy || preferencesLoading}>
+              <button type="submit" className={`${primaryButtonClass} mt-5`} disabled={busy || preferencesLoading}>
                 {busy ? 'Menyimpan...' : 'Simpan Preferensi'}
               </button>
             </form>
@@ -213,10 +227,11 @@ export default function Settings() {
 
           {tab === 'Keamanan' && (
             <form onSubmit={savePassword}>
-              <p className="data-note">Gunakan kata sandi baru minimal 8 karakter. Mengubah kata sandi akan mengakhiri sesi lama.</p>
-              <label className="form-label" htmlFor="current-password">
+              <p className={dataNoteClass}>Gunakan kata sandi baru minimal 8 karakter. Mengubah kata sandi akan mengakhiri sesi lama.</p>
+              <label className={formLabelClass} htmlFor="current-password">
                 Kata sandi saat ini
                 <input
+                  className={inputClass}
                   id="current-password"
                   type="password"
                   autoComplete="current-password"
@@ -227,9 +242,10 @@ export default function Settings() {
                   onChange={(event) => setCurrentPassword(event.target.value)}
                 />
               </label>
-              <label className="form-label" htmlFor="new-password">
+              <label className={formLabelClass} htmlFor="new-password">
                 Kata sandi baru
                 <input
+                  className={inputClass}
                   id="new-password"
                   type="password"
                   autoComplete="new-password"
@@ -240,9 +256,10 @@ export default function Settings() {
                   onChange={(event) => setNewPassword(event.target.value)}
                 />
               </label>
-              <label className="form-label" htmlFor="confirm-password">
+              <label className={formLabelClass} htmlFor="confirm-password">
                 Konfirmasi kata sandi baru
                 <input
+                  className={inputClass}
                   id="confirm-password"
                   type="password"
                   autoComplete="new-password"
@@ -253,33 +270,37 @@ export default function Settings() {
                   onChange={(event) => setConfirmPassword(event.target.value)}
                 />
               </label>
-              <button type="submit" className="primary-btn" disabled={busy}>
+              <button type="submit" className={primaryButtonClass} disabled={busy}>
                 {busy ? 'Memproses...' : 'Ubah Kata Sandi'}
               </button>
-              <p className="data-note"><Link to="/forgot-password">Lupa kata sandi saat ini?</Link></p>
+              <p className={dataNoteClass}><Link className="font-semibold text-neutral-700 hover:underline" to="/forgot-password">Lupa kata sandi saat ini?</Link></p>
             </form>
           )}
 
           {tab === 'Preferensi' && (
-            <div className="workspace-preferences">
-              <div><span>Bahasa</span><b>Bahasa Indonesia</b></div>
-              <div><span>Zona waktu</span><b>Jakarta (WIB)</b></div>
-              <p className="data-note">Bahasa dan zona waktu mengikuti pengaturan ruang kerja saat ini.</p>
+            <div className="grid gap-3">
+              <div className="flex justify-between gap-3 border-b border-neutral-100 py-3 text-xs">
+                <span className="text-neutral-500">Bahasa</span><b className="font-semibold text-neutral-800">Bahasa Indonesia</b>
+              </div>
+              <div className="flex justify-between gap-3 border-b border-neutral-100 py-3 text-xs">
+                <span className="text-neutral-500">Zona waktu</span><b className="font-semibold text-neutral-800">Jakarta (WIB)</b>
+              </div>
+              <p className={dataNoteClass}>Bahasa dan zona waktu mengikuti pengaturan ruang kerja saat ini.</p>
             </div>
           )}
         </section>
 
-        <aside className="settings-tip">
-          <span className="tip-icon">✦</span>
-          <h3>Ruang kerja yang aman.</h3>
-          <p>Pengaturan akun tersimpan untuk pengguna yang sedang masuk.</p>
+        <aside className="rounded-xl bg-[#eef5e4] p-5 lg:col-start-3">
+          <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#dcecbf] text-sm">✦</span>
+          <h3 className="mt-3 text-sm font-semibold text-neutral-900">Ruang kerja yang aman.</h3>
+          <p className="mt-2 text-xs leading-relaxed text-neutral-600">Pengaturan akun tersimpan untuk pengguna yang sedang masuk.</p>
         </aside>
       </div>
     </>
   )
 }
 
-function tabDescription(tab) {
+function tabDescription(tab: SettingsTab) {
   if (tab === 'Profil') return 'Informasi akun yang terlihat oleh rekan satu tim.'
   if (tab === 'Notifikasi') return 'Atur jenis pemberitahuan yang Anda inginkan.'
   if (tab === 'Keamanan') return 'Lindungi akses ke akun Planora Anda.'
