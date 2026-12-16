@@ -1,8 +1,8 @@
 {$DOMAIN} {
 	encode zstd gzip
 
-	@api path /api/*
-	handle @api {
+	@backend path /api/* /api-docs /api-docs/*
+	handle @backend {
 		reverse_proxy backend:4000
 	}
 

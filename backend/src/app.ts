@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import swaggerUi from 'swagger-ui-express';
 import authRouter from './routes/auth';
 import commentsRouter from './routes/comments';
 import dashboardRouter from './routes/dashboard';
@@ -7,6 +8,7 @@ import projectsRouter from './routes/projects';
 import settingsRouter from './routes/settings';
 import tasksRouter from './routes/tasks';
 import { ApiError, errorHandler } from './lib/errors';
+import swaggerSpec from './lib/swagger';
 
 const app = express();
 const configuredOrigins = process.env.FRONTEND_ORIGINS
@@ -29,9 +31,25 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '1mb' }));
 
+/**
+ * @openapi
+ * /api/health:
+ *   get:
+ *     tags: [System]
+ *     summary: Check API health
+ *     security: []
+ *     responses:
+ *       '200':
+ *         description: API is available
+ */
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', message: 'Backend Planora berjalan lancar' });
 });
+
+app.get('/api-docs.json', (_req, res) => {
+  res.json(swaggerSpec);
+});
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.use('/api/auth', authRouter);
 app.use('/api/dashboard', dashboardRouter);

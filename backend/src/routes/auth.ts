@@ -31,6 +31,140 @@ const resetRateLimit = rateLimit({
   message: { error: { code: 'RATE_LIMITED', message: 'Terlalu banyak permintaan. Coba lagi nanti.' } },
 });
 
+/**
+ * @openapi
+ * tags:
+ *   - name: Authentication
+ *     description: Registration, login, account profile, and password recovery
+ * /api/auth/register:
+ *   post:
+ *     tags: [Authentication]
+ *     summary: Register an account
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name, email, password]
+ *             properties:
+ *               name: { type: string, maxLength: 100 }
+ *               email: { type: string, format: email }
+ *               password: { type: string, minLength: 8, maxLength: 72 }
+ *     responses:
+ *       '201': { description: Account created and access token returned }
+ *       '400': { description: Invalid registration data }
+ *       '409': { description: Email is already registered }
+ *       '429': { description: Registration rate limit reached }
+ * /api/auth/login:
+ *   post:
+ *     tags: [Authentication]
+ *     summary: Sign in and receive an access token
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email, password]
+ *             properties:
+ *               email: { type: string, format: email }
+ *               password: { type: string }
+ *     responses:
+ *       '200': { description: Authenticated user and access token returned }
+ *       '400': { description: Invalid request data }
+ *       '401': { description: Email or password is incorrect }
+ *       '429': { description: Login rate limit reached }
+ * /api/auth/forgot-password:
+ *   post:
+ *     tags: [Authentication]
+ *     summary: Request a password reset email
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email]
+ *             properties:
+ *               email: { type: string, format: email }
+ *     responses:
+ *       '202': { description: Recovery request accepted }
+ *       '400': { description: Invalid email }
+ *       '429': { description: Password recovery rate limit reached }
+ *       '502': { description: Recovery email could not be delivered }
+ *       '503': { description: Email service is not configured }
+ * /api/auth/reset-password:
+ *   post:
+ *     tags: [Authentication]
+ *     summary: Reset a password using a one-time token
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [token, password]
+ *             properties:
+ *               token: { type: string }
+ *               password: { type: string, minLength: 8, maxLength: 72 }
+ *     responses:
+ *       '200': { description: Password reset completed }
+ *       '400': { description: Invalid or expired reset token }
+ *       '429': { description: Password recovery rate limit reached }
+ * /api/auth/me:
+ *   get:
+ *     tags: [Authentication]
+ *     summary: Get the authenticated user's profile
+ *     responses:
+ *       '200': { description: User profile returned }
+ *       '401': { description: Authentication required }
+ *   patch:
+ *     tags: [Authentication]
+ *     summary: Update the authenticated user's name
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name]
+ *             properties:
+ *               name: { type: string, maxLength: 100 }
+ *     responses:
+ *       '200': { description: Profile updated }
+ *       '400': { description: Invalid name }
+ *       '401': { description: Authentication required }
+ * /api/auth/password:
+ *   patch:
+ *     tags: [Authentication]
+ *     summary: Change the authenticated user's password
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [currentPassword, newPassword]
+ *             properties:
+ *               currentPassword: { type: string }
+ *               newPassword: { type: string, minLength: 8, maxLength: 72 }
+ *     responses:
+ *       '200': { description: Password changed and a new access token returned }
+ *       '400': { description: Current password or new password is invalid }
+ *       '401': { description: Authentication required }
+ * /api/auth/logout:
+ *   post:
+ *     tags: [Authentication]
+ *     summary: End the current client session
+ *     responses:
+ *       '204': { description: Session ended }
+ *       '401': { description: Authentication required }
+ */
 function passwordValue(value: unknown, label: string): string {
   if (
     typeof value !== 'string'

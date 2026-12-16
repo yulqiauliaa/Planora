@@ -7,6 +7,149 @@ import { requireProjectManager, requireProjectMember, requireProjectRole, requir
 import { isAllowedTaskStatusTransition } from '../lib/task-status';
 import { authenticate, requireAuth } from '../middleware/authenticate';
 
+/**
+ * @openapi
+ * tags:
+ *   - name: Tasks
+ *     description: Project tasks, task status, and progress
+ * /api/projects/{projectId}/tasks:
+ *   parameters:
+ *     - $ref: '#/components/parameters/ProjectId'
+ *   get:
+ *     tags: [Tasks]
+ *     summary: List tasks in a project
+ *     parameters:
+ *       - name: status
+ *         in: query
+ *         schema: { type: string, enum: [TODO, IN_PROGRESS, DONE] }
+ *       - name: priority
+ *         in: query
+ *         schema: { type: string, enum: [LOW, MEDIUM, HIGH] }
+ *       - name: assigneeId
+ *         in: query
+ *         schema: { type: string }
+ *       - name: search
+ *         in: query
+ *         schema: { type: string }
+ *     responses:
+ *       '200': { description: Project tasks returned }
+ *       '404': { description: Project not found or inaccessible }
+ *   post:
+ *     tags: [Tasks]
+ *     summary: Create a task in a project
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [title]
+ *             properties:
+ *               title: { type: string, maxLength: 200 }
+ *               description: { type: string }
+ *               priority: { type: string, enum: [LOW, MEDIUM, HIGH] }
+ *               deadline: { type: string, format: date-time }
+ *               assigneeId: { type: string, nullable: true }
+ *     responses:
+ *       '201': { description: Task created with TODO status }
+ *       '400': { description: Invalid task data or assignee is not a project member }
+ *       '403': { description: Project manager role required }
+ *       '404': { description: Project not found or inaccessible }
+ * /api/tasks/{taskId}:
+ *   parameters:
+ *     - $ref: '#/components/parameters/TaskId'
+ *   get:
+ *     tags: [Tasks]
+ *     summary: Get a task in a project the user belongs to
+ *     responses:
+ *       '200': { description: Task details returned }
+ *       '404': { description: Task not found or inaccessible }
+ *   patch:
+ *     tags: [Tasks]
+ *     summary: Update task details or assignment
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title: { type: string, maxLength: 200 }
+ *               description: { type: string, nullable: true }
+ *               priority: { type: string, enum: [LOW, MEDIUM, HIGH] }
+ *               deadline: { type: string, format: date-time, nullable: true }
+ *               assigneeId: { type: string, nullable: true }
+ *     responses:
+ *       '200': { description: Task updated }
+ *       '400': { description: Invalid task data }
+ *       '403': { description: Project manager role required }
+ *       '404': { description: Task not found or inaccessible }
+ *   delete:
+ *     tags: [Tasks]
+ *     summary: Archive a task
+ *     responses:
+ *       '204': { description: Task archived }
+ *       '403': { description: Project manager role required }
+ *       '404': { description: Task not found or inaccessible }
+ * /api/tasks/{taskId}/status:
+ *   parameters:
+ *     - $ref: '#/components/parameters/TaskId'
+ *   patch:
+ *     tags: [Tasks]
+ *     summary: Change a task status
+ *     description: Project managers may update any task; an assignee may update their assigned task. Status change and history log are atomic.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [status]
+ *             properties:
+ *               status: { type: string, enum: [TODO, IN_PROGRESS, DONE] }
+ *     responses:
+ *       '200': { description: Task status updated }
+ *       '400': { description: Invalid status }
+ *       '403': { description: User is not the project manager or assignee }
+ *       '404': { description: Task not found or inaccessible }
+ *       '409': { description: Status transition is not allowed or task changed concurrently }
+ * /api/projects/{projectId}/task-status-history:
+ *   get:
+ *     tags: [Tasks]
+ *     summary: List task status history for a project
+ *     parameters:
+ *       - $ref: '#/components/parameters/ProjectId'
+ *       - name: taskId
+ *         in: query
+ *         schema: { type: string }
+ *       - name: changedById
+ *         in: query
+ *         schema: { type: string }
+ *       - name: from
+ *         in: query
+ *         schema: { type: string, format: date-time }
+ *       - name: to
+ *         in: query
+ *         schema: { type: string, format: date-time }
+ *     responses:
+ *       '200': { description: Status history returned }
+ *       '404': { description: Project not found or inaccessible }
+ * /api/projects/{projectId}/progress:
+ *   get:
+ *     tags: [Tasks]
+ *     summary: Get task progress for a project
+ *     parameters:
+ *       - $ref: '#/components/parameters/ProjectId'
+ *       - name: from
+ *         in: query
+ *         schema: { type: string, format: date-time }
+ *       - name: to
+ *         in: query
+ *         schema: { type: string, format: date-time }
+ *     responses:
+ *       '200': { description: Task counts, overdue tasks, and daily completions returned }
+ *       '404': { description: Project not found or inaccessible }
+ */
 const router = Router();
 router.use(authenticate);
 const statuses = Object.values(TaskStatus);

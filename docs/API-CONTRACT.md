@@ -40,7 +40,7 @@ Kontrak ini menerjemahkan [PRD.md](./PRD.md), [ERD.png](./ERD.png), dan [Use Cas
 | Melihat proyek, tugas, komentar, dan progres proyek yang diikuti | Ya | Ya |
 | Membuat proyek; pembuat otomatis menjadi Project Manager | Ya | Ya |
 | Mengubah proyek | Ya, jika PM proyek | Tidak |
-| Mengarsipkan proyek | PM pembuat; PM lain setelah pembuat keluar | Tidak |
+| Mengarsipkan proyek | Ya, jika PM proyek | Tidak |
 | Melihat daftar anggota proyek | Ya | Ya |
 | Menambah anggota dan mengubah role anggota | Ya | Tidak |
 | Mengeluarkan anggota lain | Ya | Tidak |
@@ -135,7 +135,7 @@ Semua endpoint memerlukan JWT kecuali `POST /api/auth/register`, `POST /api/auth
 | `POST /api/projects` | Semua pengguna login | Body `{ "name": "...", "description": "..." }`; pembuat otomatis menjadi anggota dengan role `PROJECT_MANAGER`. Balas `201`. |
 | `GET /api/projects/:projectId` | Anggota proyek | Detail proyek, termasuk `projectRole` pengguna aktif pada proyek tersebut. |
 | `PATCH /api/projects/:projectId` | `PROJECT_MANAGER` anggota proyek | Perbarui `name` dan/atau `description`. |
-| `DELETE /api/projects/:projectId` | PM pembuat proyek; PM lain setelah pembuat keluar | Arsipkan proyek dengan mengisi `deletedAt`; balas `204`. Data anggota, tugas, komentar, dan riwayat dipertahankan. |
+| `DELETE /api/projects/:projectId` | `PROJECT_MANAGER` anggota proyek | Arsipkan proyek dengan mengisi `deletedAt`; balas `204`. Data anggota, tugas, komentar, dan riwayat dipertahankan. |
 | `GET /api/projects/:projectId/members` | Anggota proyek | Daftar profil anggota dengan role keanggotaan proyek dan `joinedAt`. |
 | `GET /api/projects/:projectId/member-candidates?search=...` | `PROJECT_MANAGER` anggota proyek | Cari akun yang belum menjadi anggota; pencarian minimal 2 karakter dan dibatasi laju permintaan. Mengembalikan ID, nama, dan email, tanpa data autentikasi. |
 | `POST /api/projects/:projectId/members` | `PROJECT_MANAGER` anggota proyek | Body `{ "userId": "..." }`; menambahkan anggota sebagai `TEAM_MEMBER`. Duplikasi balas `409`; balas `201` jika berhasil. |
@@ -174,7 +174,7 @@ Enum v1:
 | `DELETE /api/projects/:projectId/comments/:commentId` | Pembuat komentar | Hapus komentar; balas `204`. |
 | `GET /api/projects/:projectId/task-status-history` | Anggota proyek | Riwayat perubahan status untuk proyek; filter opsional `taskId`, `changedById`, `from`, `to`, `page`, `limit`. |
 
-PRD meminta komentar pada tugas dan proyek. ERD saat ini hanya memodelkan `TaskComment`, sedangkan use case hanya memodelkan komentar tugas. Untuk memenuhi PRD tanpa relasi polimorfik yang mengurangi integritas foreign key, kontrak ini menetapkan entitas `ProjectComment` terpisah. ERD dan use case perlu diperbarui agar mencerminkan endpoint komentar proyek.
+Komentar proyek dan komentar tugas menggunakan entitas terpisah (`ProjectComment` dan `TaskComment`) agar masing-masing memiliki foreign key yang jelas. Perubahan dan penghapusan komentar hanya diizinkan untuk pembuat komentar.
 
 ### Progres dan laporan
 
@@ -183,6 +183,11 @@ PRD meminta komentar pada tugas dan proyek. ERD saat ini hanya memodelkan `TaskC
 | `GET /api/projects/:projectId/progress` | Anggota proyek | Ringkasan jumlah tugas per status, tugas terlambat, dan penyelesaian per hari; filter tanggal opsional `from` dan `to`. |
 
 Tanggal penyelesaian per hari dihitung dari `TaskStatusLog` saat `newStatus` menjadi `DONE`; jangan menyimpulkan tanggal selesai hanya dari `Task.updatedAt`.
+
+### Dokumentasi interaktif
+
+- `GET /api-docs` menyajikan Swagger UI.
+- `GET /api-docs.json` mengembalikan spesifikasi OpenAPI 3.
 
 Metrik progres menghitung tugas yang tidak diarsipkan. Tugas terlambat adalah tugas dengan `deadline` sebelum waktu saat ini dan status bukan `DONE`. Grafik penyelesaian menghitung transisi ke `DONE` per hari; jika tugas dibuka kembali lalu diselesaikan lagi, transisi penyelesaian baru juga dihitung.
 
@@ -307,6 +312,6 @@ sequenceDiagram
 - Untuk pemulihan kata sandi, atur `FRONTEND_URL`, `SMTP_USER`, dan `SMTP_APP_PASSWORD` (Google App Password untuk Gmail); `SMTP_HOST` dan `SMTP_PORT` default ke Gmail SMTP `smtp.gmail.com:587`. Jangan commit kredensial SMTP.
 - Setelah perubahan schema role, tinjau migrasi baru dan terapkan dengan `npx prisma migrate deploy` ke database bersama hanya setelah backup dan koordinasi tim.
 - Dari folder `backend`, jalankan `npm run db:generate`, `npm run db:migrate`, `npm run db:seed`, lalu `npm run dev`. Frontend dijalankan dari folder `frontend` menggunakan `npm run dev`.
-- ERD perlu menetapkan enum `ProjectRole` pada `ProjectMember` (`PROJECT_MANAGER`, `TEAM_MEMBER`), enum status (`TODO`, `IN_PROGRESS`, `DONE`), enum prioritas (`LOW`, `MEDIUM`, `HIGH`), constraint unik untuk email dan pasangan anggota-proyek, serta `deletedAt` nullable pada `Project` dan `Task`.
-- Tambahkan `ProjectComment` ke ERD untuk memenuhi ketentuan komentar proyek pada PRD. Perbarui use case agar memuat lihat/tambah/ubah/hapus komentar proyek.
-- Tambahkan `updatedAt` pada model komentar jika komentar dapat diedit; perubahan status tetap tercatat di `TaskStatusLog`.
+- Skema Prisma menetapkan enum `ProjectRole` pada `ProjectMember`, enum status dan prioritas, email unik, primary key gabungan pasangan anggota-proyek, serta `deletedAt` nullable pada `Project` dan `Task`.
+- `ProjectComment` terpisah dari `TaskComment`; keduanya menyimpan `updatedAt` untuk mendukung pengeditan komentar.
+- Perubahan status disimpan pada `TaskStatusLog` dalam transaksi yang sama dengan pembaruan status tugas.

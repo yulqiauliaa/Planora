@@ -16,6 +16,14 @@ interface DataResponse<T> {
   data: T;
 }
 
+interface StatusHistoryEntry {
+  taskId: string;
+  oldStatus: string;
+  newStatus: string;
+  changedAt: string;
+  changedBy: { id: string };
+}
+
 test('project access and roles are scoped to each membership', async () => {
   const databaseUrl = process.env.TEST_DATABASE_URL;
   if (!databaseUrl) throw new Error('TEST_DATABASE_URL must point to a dedicated test database.');
@@ -77,6 +85,26 @@ test('project access and roles are scoped to each membership', async () => {
 
     const creator = await register('Creator');
     const secondUser = await register('Second');
+    const outsider = await register('Outsider');
+    const duplicateEmail = await request('/api/auth/register', {
+      method: 'POST',
+      body: { name: 'Duplicate', email: creator.user.email, password: 'integration-password-123' },
+    });
+    assert.equal(duplicateEmail.response.status, 409);
+    const shortPassword = await request('/api/auth/register', {
+      method: 'POST',
+      body: { name: 'Short password', email: `short-${suffix}@example.test`, password: 'short' },
+    });
+    assert.equal(shortPassword.response.status, 400);
+    const longPassword = await request('/api/auth/register', {
+      method: 'POST',
+      body: {
+        name: 'Long password',
+        email: `long-${suffix}@example.test`,
+        password: 'a'.repeat(73),
+      },
+    });
+    assert.equal(longPassword.response.status, 400);
     const createdProject = await request<DataResponse<{ id: string; projectRole: string }>>('/api/projects', {
       method: 'POST',
       token: creator.accessToken,
@@ -88,6 +116,15 @@ test('project access and roles are scoped to each membership', async () => {
 
     const hiddenProject = await request(`/api/projects/${projectId}`, { token: secondUser.accessToken });
     assert.equal(hiddenProject.response.status, 404);
+    const outsiderProjectTasks = await request(`/api/projects/${projectId}/tasks`, { token: outsider.accessToken });
+    assert.equal(outsiderProjectTasks.response.status, 404);
+    const outsiderProjectComments = await request(`/api/projects/${projectId}/comments`, { token: outsider.accessToken });
+    assert.equal(outsiderProjectComments.response.status, 404);
+    const outsiderProjectHistory = await request(
+      `/api/projects/${projectId}/task-status-history`,
+      { token: outsider.accessToken },
+    );
+    assert.equal(outsiderProjectHistory.response.status, 404);
 
     const secondProjectResult = await request<DataResponse<{ id: string }>>('/api/projects', {
       method: 'POST',
@@ -103,6 +140,19 @@ test('project access and roles are scoped to each membership', async () => {
     );
     assert.equal(addedSecondUser.response.status, 201);
     assert.equal(addedSecondUser.body?.data.role, 'TEAM_MEMBER');
+
+    const memberCannotUpdateProject = await request(`/api/projects/${projectId}`, {
+      method: 'PATCH',
+      token: secondUser.accessToken,
+      body: { name: 'Forbidden update' },
+    });
+    assert.equal(memberCannotUpdateProject.response.status, 403);
+    const memberCannotAddUser = await request(`/api/projects/${projectId}/members`, {
+      method: 'POST',
+      token: secondUser.accessToken,
+      body: { userId: outsider.user.id },
+    });
+    assert.equal(memberCannotAddUser.response.status, 403);
 
     const addedCreator = await request<DataResponse<{ role: string }>>(
       `/api/projects/${secondProjectId}/members`,
@@ -138,13 +188,39 @@ test('project access and roles are scoped to each membership', async () => {
     });
     assert.equal(wrongProjectTask.response.status, 403);
 
+    const invalidAssigneeTask = await request(`/api/projects/${projectId}/tasks`, {
+      method: 'POST',
+      token: creator.accessToken,
+      body: { title: 'Invalid assignee task', assigneeId: outsider.user.id },
+    });
+    assert.equal(invalidAssigneeTask.response.status, 400);
+
     const createdTask = await request<DataResponse<{ id: string }>>(`/api/projects/${projectId}/tasks`, {
       method: 'POST',
       token: creator.accessToken,
-      body: { title: 'Assigned task', assigneeId: secondUser.user.id },
+      body: { title: 'Assigned task' },
     });
     assert.equal(createdTask.response.status, 201);
     const taskId = createdTask.body!.data.id;
+
+    const outsiderTask = await request(`/api/tasks/${taskId}`, { token: outsider.accessToken });
+    assert.equal(outsiderTask.response.status, 404);
+    const outsiderTaskComments = await request(`/api/tasks/${taskId}/comments`, { token: outsider.accessToken });
+    assert.equal(outsiderTaskComments.response.status, 404);
+
+    const unassignedMemberStatus = await request(`/api/tasks/${taskId}/status`, {
+      method: 'PATCH',
+      token: secondUser.accessToken,
+      body: { status: 'IN_PROGRESS' },
+    });
+    assert.equal(unassignedMemberStatus.response.status, 403);
+
+    const assignTask = await request(`/api/tasks/${taskId}`, {
+      method: 'PATCH',
+      token: creator.accessToken,
+      body: { assigneeId: secondUser.user.id },
+    });
+    assert.equal(assignTask.response.status, 200);
 
     const assignedUserStatus = await request(`/api/tasks/${taskId}/status`, {
       method: 'PATCH',
@@ -153,13 +229,17 @@ test('project access and roles are scoped to each membership', async () => {
     });
     assert.equal(assignedUserStatus.response.status, 200);
 
-    const statusHistory = await request<DataResponse<Array<{ newStatus: string }>>>(
+    const statusHistory = await request<DataResponse<StatusHistoryEntry[]>>(
       `/api/projects/${projectId}/task-status-history`,
       { token: secondUser.accessToken },
     );
     assert.equal(statusHistory.response.status, 200);
     assert.equal(statusHistory.body?.data.length, 1);
+    assert.equal(statusHistory.body?.data[0].taskId, taskId);
+    assert.equal(statusHistory.body?.data[0].oldStatus, 'TODO');
     assert.equal(statusHistory.body?.data[0].newStatus, 'IN_PROGRESS');
+    assert.equal(statusHistory.body?.data[0].changedBy.id, secondUser.user.id);
+    assert.ok(Number.isFinite(Date.parse(statusHistory.body!.data[0].changedAt)));
 
     const activeTaskMemberRemoval = await request(`/api/projects/${projectId}/members/${secondUser.user.id}`, {
       method: 'DELETE',
@@ -173,11 +253,103 @@ test('project access and roles are scoped to each membership', async () => {
       body: { content: 'Comment by member' },
     });
     assert.equal(projectComment.response.status, 201);
-    const forbiddenCommentDelete = await request(
+    const forbiddenProjectCommentEdit = await request(
+      `/api/projects/${projectId}/comments/${projectComment.body!.data.id}`,
+      { method: 'PATCH', token: creator.accessToken, body: { content: 'Edited by another member' } },
+    );
+    assert.equal(forbiddenProjectCommentEdit.response.status, 403);
+    const forbiddenProjectCommentDelete = await request(
       `/api/projects/${projectId}/comments/${projectComment.body!.data.id}`,
       { method: 'DELETE', token: creator.accessToken },
     );
-    assert.equal(forbiddenCommentDelete.response.status, 403);
+    assert.equal(forbiddenProjectCommentDelete.response.status, 403);
+
+    const taskComment = await request<DataResponse<{ id: string }>>(`/api/tasks/${taskId}/comments`, {
+      method: 'POST',
+      token: secondUser.accessToken,
+      body: { content: 'Task comment by member' },
+    });
+    assert.equal(taskComment.response.status, 201);
+    const forbiddenTaskCommentEdit = await request(
+      `/api/tasks/${taskId}/comments/${taskComment.body!.data.id}`,
+      { method: 'PATCH', token: creator.accessToken, body: { content: 'Edited by another member' } },
+    );
+    assert.equal(forbiddenTaskCommentEdit.response.status, 403);
+    const forbiddenTaskCommentDelete = await request(
+      `/api/tasks/${taskId}/comments/${taskComment.body!.data.id}`,
+      { method: 'DELETE', token: creator.accessToken },
+    );
+    assert.equal(forbiddenTaskCommentDelete.response.status, 403);
+
+    const progressTask = await request<DataResponse<{ id: string }>>(`/api/projects/${projectId}/tasks`, {
+      method: 'POST',
+      token: creator.accessToken,
+      body: { title: 'Progress task', assigneeId: secondUser.user.id },
+    });
+    assert.equal(progressTask.response.status, 201);
+    const progressTaskId = progressTask.body!.data.id;
+    const directCompletion = await request(`/api/tasks/${progressTaskId}/status`, {
+      method: 'PATCH',
+      token: secondUser.accessToken,
+      body: { status: 'DONE' },
+    });
+    assert.equal(directCompletion.response.status, 409);
+
+    const concurrentUpdates = await Promise.all([
+      request(`/api/tasks/${progressTaskId}/status`, {
+        method: 'PATCH',
+        token: secondUser.accessToken,
+        body: { status: 'IN_PROGRESS' },
+      }),
+      request(`/api/tasks/${progressTaskId}/status`, {
+        method: 'PATCH',
+        token: secondUser.accessToken,
+        body: { status: 'IN_PROGRESS' },
+      }),
+    ]);
+    assert.deepEqual(
+      concurrentUpdates.map(({ response }) => response.status).sort(),
+      [200, 409],
+    );
+
+    const progressHistory = await request<DataResponse<StatusHistoryEntry[]>>(
+      `/api/projects/${projectId}/task-status-history?taskId=${progressTaskId}`,
+      { token: secondUser.accessToken },
+    );
+    assert.equal(progressHistory.body?.data.length, 1);
+
+    const markProgressTaskDone = await request(`/api/tasks/${progressTaskId}/status`, {
+      method: 'PATCH',
+      token: secondUser.accessToken,
+      body: { status: 'DONE' },
+    });
+    assert.equal(markProgressTaskDone.response.status, 200);
+
+    const completedTaskHistory = await request<DataResponse<StatusHistoryEntry[]>>(
+      `/api/projects/${projectId}/task-status-history?taskId=${progressTaskId}`,
+      { token: secondUser.accessToken },
+    );
+    assert.deepEqual(
+      completedTaskHistory.body?.data.map((entry) => [entry.oldStatus, entry.newStatus]),
+      [['IN_PROGRESS', 'DONE'], ['TODO', 'IN_PROGRESS']],
+    );
+    assert.ok(completedTaskHistory.body?.data.every((entry) =>
+      entry.changedBy.id === secondUser.user.id && Number.isFinite(Date.parse(entry.changedAt)),
+    ));
+
+    const progress = await request<DataResponse<{
+      total: number;
+      byStatus: { TODO: number; IN_PROGRESS: number; DONE: number };
+    }>>(`/api/projects/${projectId}/progress`, { token: secondUser.accessToken });
+    assert.equal(progress.response.status, 200);
+    assert.equal(progress.body?.data.total, 2);
+    assert.equal(progress.body?.data.byStatus.IN_PROGRESS, 1);
+    assert.equal(progress.body?.data.byStatus.DONE, 1);
+
+    const projectList = await request<DataResponse<Array<{ id: string; progress: number }>>>('/api/projects', {
+      token: secondUser.accessToken,
+    });
+    assert.equal(projectList.body?.data.find((project) => project.id === projectId)?.progress, 50);
 
     const promoteSecondUser = await request(
       `/api/projects/${projectId}/members/${secondUser.user.id}`,
@@ -204,11 +376,11 @@ test('project access and roles are scoped to each membership', async () => {
     });
     assert.equal(formerManagerTask.response.status, 403);
 
-    const creatorArchiveDenied = await request(`/api/projects/${projectId}`, {
+    const ordinaryMemberArchiveDenied = await request(`/api/projects/${projectId}`, {
       method: 'DELETE',
-      token: secondUser.accessToken,
+      token: creator.accessToken,
     });
-    assert.equal(creatorArchiveDenied.response.status, 403);
+    assert.equal(ordinaryMemberArchiveDenied.response.status, 403);
 
     const creatorLeaves = await request(`/api/projects/${projectId}/members/${creator.user.id}`, {
       method: 'DELETE',
@@ -239,6 +411,30 @@ test('project access and roles are scoped to each membership', async () => {
       token: secondUser.accessToken,
     });
     assert.equal(projectCreatorArchives.response.status, 204);
+
+    const archivePolicyProject = await request<DataResponse<{ id: string }>>('/api/projects', {
+      method: 'POST',
+      token: creator.accessToken,
+      body: { name: `Archive policy project ${suffix}` },
+    });
+    assert.equal(archivePolicyProject.response.status, 201);
+    const archivePolicyProjectId = archivePolicyProject.body!.data.id;
+    await request(`/api/projects/${archivePolicyProjectId}/members`, {
+      method: 'POST',
+      token: creator.accessToken,
+      body: { userId: secondUser.user.id },
+    });
+    const promoteArchiveManager = await request(
+      `/api/projects/${archivePolicyProjectId}/members/${secondUser.user.id}`,
+      { method: 'PATCH', token: creator.accessToken, body: { role: 'PROJECT_MANAGER' } },
+    );
+    assert.equal(promoteArchiveManager.response.status, 200);
+
+    const nonCreatorManagerArchives = await request(`/api/projects/${archivePolicyProjectId}`, {
+      method: 'DELETE',
+      token: secondUser.accessToken,
+    });
+    assert.equal(nonCreatorManagerArchives.response.status, 204);
   } finally {
     await new Promise<void>((resolve, reject) => {
       server.close((error: Error | undefined) => error ? reject(error) : resolve());

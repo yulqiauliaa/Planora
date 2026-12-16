@@ -3,6 +3,19 @@ import { ProjectRole, TaskStatus } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { authenticate, requireAuth } from '../middleware/authenticate';
 
+/**
+ * @openapi
+ * tags:
+ *   - name: Dashboard
+ *     description: User-specific project and task summary
+ * /api/dashboard:
+ *   get:
+ *     tags: [Dashboard]
+ *     summary: Get the authenticated user's dashboard
+ *     responses:
+ *       '200': { description: Project list, task counts, and assigned tasks returned }
+ *       '401': { description: Authentication required }
+ */
 const router = Router();
 router.use(authenticate);
 

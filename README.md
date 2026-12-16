@@ -65,6 +65,7 @@ npm run dev
 ```
 
 API berjalan pada `http://localhost:4000`.
+Dokumentasi interaktif API tersedia di `http://localhost:4000/api-docs`; spesifikasi OpenAPI JSON tersedia di `http://localhost:4000/api-docs.json`.
 
 ### 3. Siapkan dan jalankan frontend
 
@@ -120,11 +121,13 @@ Jika backend diarahkan ke Supabase, atur `DATABASE_URL` di `backend/.env` menggu
    ```
 
    Setelah status layanan sehat dan DNS aktif, buka `https://<DOMAIN>` lalu uji registrasi, login, proyek, dan tugas.
+   Dokumentasi API tersedia di `https://<DOMAIN>/api-docs`.
 
 ## Pemeriksaan dan penghentian
 
 - Backend: `npm test` dan `npm run build` dari folder `backend`.
 - Integrasi role proyek: jalankan pada database PostgreSQL khusus pengujian setelah migrasi diterapkan. Set `TEST_DATABASE_URL` ke database terpisah yang namanya mengandung `test`, set `DATABASE_URL` ke nilai yang sama, lalu jalankan `npm run test:integration`. Jangan arahkan tes ini ke database produksi atau database bersama.
 - Frontend: `npm run lint` dan `npm run build` dari folder `frontend`.
+- Matriks hasil QA: [Dokumen Pengujian](docs/Dokumen_Pengujian.md) dan [PDF](docs/Dokumen_Pengujian.pdf).
 - Hentikan server dengan `Ctrl+C` pada terminal masing-masing.
 - Hentikan database lokal dengan `docker compose -f docker-compose.yml -f docker-compose.dev.yml down`. Jangan gunakan `down -v` jika ingin mempertahankan data lokal.

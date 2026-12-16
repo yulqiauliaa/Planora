@@ -5,6 +5,116 @@ import { pagination, requiredString } from '../lib/validation';
 import { requireProjectMember, requireTaskMember } from '../lib/project-access';
 import { authenticate, requireAuth } from '../middleware/authenticate';
 
+/**
+ * @openapi
+ * tags:
+ *   - name: Comments
+ *     description: Project and task comments
+ * /api/projects/{projectId}/comments:
+ *   parameters:
+ *     - $ref: '#/components/parameters/ProjectId'
+ *   get:
+ *     tags: [Comments]
+ *     summary: List comments in a project
+ *     responses:
+ *       '200': { description: Project comments returned }
+ *       '404': { description: Project not found or inaccessible }
+ *   post:
+ *     tags: [Comments]
+ *     summary: Add a comment to a project
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [content]
+ *             properties:
+ *               content: { type: string, maxLength: 4000 }
+ *     responses:
+ *       '201': { description: Comment created }
+ *       '400': { description: Invalid comment content }
+ *       '404': { description: Project not found or inaccessible }
+ * /api/projects/{projectId}/comments/{commentId}:
+ *   parameters:
+ *     - $ref: '#/components/parameters/ProjectId'
+ *     - $ref: '#/components/parameters/CommentId'
+ *   patch:
+ *     tags: [Comments]
+ *     summary: Edit a comment created by the authenticated user
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [content]
+ *             properties:
+ *               content: { type: string, maxLength: 4000 }
+ *     responses:
+ *       '200': { description: Comment updated }
+ *       '403': { description: Only the comment author may edit it }
+ *       '404': { description: Comment or project not found }
+ *   delete:
+ *     tags: [Comments]
+ *     summary: Delete a comment created by the authenticated user
+ *     responses:
+ *       '204': { description: Comment deleted }
+ *       '403': { description: Only the comment author may delete it }
+ *       '404': { description: Comment or project not found }
+ * /api/tasks/{taskId}/comments:
+ *   parameters:
+ *     - $ref: '#/components/parameters/TaskId'
+ *   get:
+ *     tags: [Comments]
+ *     summary: List comments on a task
+ *     responses:
+ *       '200': { description: Task comments returned }
+ *       '404': { description: Task not found or inaccessible }
+ *   post:
+ *     tags: [Comments]
+ *     summary: Add a comment to a task
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [content]
+ *             properties:
+ *               content: { type: string, maxLength: 4000 }
+ *     responses:
+ *       '201': { description: Comment created }
+ *       '400': { description: Invalid comment content }
+ *       '404': { description: Task not found or inaccessible }
+ * /api/tasks/{taskId}/comments/{commentId}:
+ *   parameters:
+ *     - $ref: '#/components/parameters/TaskId'
+ *     - $ref: '#/components/parameters/CommentId'
+ *   patch:
+ *     tags: [Comments]
+ *     summary: Edit a comment created by the authenticated user
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [content]
+ *             properties:
+ *               content: { type: string, maxLength: 4000 }
+ *     responses:
+ *       '200': { description: Comment updated }
+ *       '403': { description: Only the comment author may edit it }
+ *       '404': { description: Comment or task not found }
+ *   delete:
+ *     tags: [Comments]
+ *     summary: Delete a comment created by the authenticated user
+ *     responses:
+ *       '204': { description: Comment deleted }
+ *       '403': { description: Only the comment author may delete it }
+ *       '404': { description: Comment or task not found }
+ */
 const router = Router();
 router.use(authenticate);
 

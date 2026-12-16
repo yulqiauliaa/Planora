@@ -3,6 +3,36 @@ import { prisma } from '../lib/prisma';
 import { badRequest } from '../lib/errors';
 import { authenticate, requireAuth } from '../middleware/authenticate';
 
+/**
+ * @openapi
+ * tags:
+ *   - name: Settings
+ *     description: User notification preferences
+ * /api/settings:
+ *   get:
+ *     tags: [Settings]
+ *     summary: Get the authenticated user's settings
+ *     responses:
+ *       '200': { description: User settings returned }
+ *       '401': { description: Authentication required }
+ *   patch:
+ *     tags: [Settings]
+ *     summary: Update notification preferences
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               taskAssignments: { type: boolean }
+ *               deadlineReminders: { type: boolean }
+ *               weeklySummary: { type: boolean }
+ *     responses:
+ *       '200': { description: Settings updated }
+ *       '400': { description: Invalid or empty settings update }
+ *       '401': { description: Authentication required }
+ */
 const router = Router();
 const defaultPreferences = {
   taskAssignments: true,

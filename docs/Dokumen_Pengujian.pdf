@@ -1,0 +1,451 @@
+%PDF-1.4
+% Planora QA
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R 7 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 9 0 R /F2 10 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 7980 >>
+stream
+q
+0.120 0.200 0.290 rg BT /F2 20.00 Tf 1 0 0 1 30.00 551.00 Tm (Dokumen Pengujian Planora) Tj ET
+0.330 0.400 0.490 rg BT /F1 10.00 Tf 1 0 0 1 30.00 534.00 Tm (Matriks QA backend, aturan bisnis, isolasi akses, dan status antarmuka.) Tj ET
+.93 .96 .98 rg 30 503 782 22 re f
+0.290 0.370 0.460 rg BT /F1 8.00 Tf 1 0 0 1 38.00 511.00 Tm (Backend dan responsivitas diuji lokal pada database PostgreSQL sementara yang dibersihkan setelah tes. Pengujian VPS tidak dilakukan karena deployment dikecualikan.) Tj ET
+0.125 0.196 0.29 rg 30 471 30 24 re f
+.78 .83 .88 RG .55 w 30 471 30 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 34.00 482.50 Tm (No.) Tj ET
+0.125 0.196 0.29 rg 60 471 117 24 re f
+.78 .83 .88 RG .55 w 60 471 117 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 64.00 482.50 Tm (Skenario) Tj ET
+0.125 0.196 0.29 rg 177 471 166 24 re f
+.78 .83 .88 RG .55 w 177 471 166 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 181.00 482.50 Tm (Langkah) Tj ET
+0.125 0.196 0.29 rg 343 471 155 24 re f
+.78 .83 .88 RG .55 w 343 471 155 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 347.00 482.50 Tm (Hasil yang diharapkan) Tj ET
+0.125 0.196 0.29 rg 498 471 220 24 re f
+.78 .83 .88 RG .55 w 498 471 220 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 502.00 482.50 Tm (Hasil aktual) Tj ET
+0.125 0.196 0.29 rg 718 471 94 24 re f
+.78 .83 .88 RG .55 w 718 471 94 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 722.00 482.50 Tm (Status) Tj ET
+1 1 1 rg 30 441 30 30 re f
+.78 .83 .88 RG .55 w 30 441 30 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 458.70 Tm (1) Tj ET
+1 1 1 rg 60 441 117 30 re f
+.78 .83 .88 RG .55 w 60 441 117 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 458.70 Tm (API proyek tanpa autentikasi) Tj ET
+1 1 1 rg 177 441 166 30 re f
+.78 .83 .88 RG .55 w 177 441 166 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 458.70 Tm (Akses /api/projects tanpa token, lalu) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 449.70 Tm (dengan JWT kedaluwarsa.) Tj ET
+1 1 1 rg 343 441 155 30 re f
+.78 .83 .88 RG .55 w 343 441 155 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 458.70 Tm (Kedua permintaan ditolak dengan HTTP) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 449.70 Tm (401.) Tj ET
+1 1 1 rg 498 441 220 30 re f
+.78 .83 .88 RG .55 w 498 441 220 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 458.70 Tm (Permintaan tanpa token dan JWT kedaluwarsa menerima HTTP) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 449.70 Tm (401.) Tj ET
+1 1 1 rg 718 441 94 30 re f
+.78 .83 .88 RG .55 w 718 441 94 30 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 458.70 Tm (LULUS - lokal) Tj ET
+0.96 0.975 0.988 rg 30 405 30 36 re f
+.78 .83 .88 RG .55 w 30 405 30 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 428.70 Tm (2) Tj ET
+0.96 0.975 0.988 rg 60 405 117 36 re f
+.78 .83 .88 RG .55 w 60 405 117 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 428.70 Tm (Isolasi proyek) Tj ET
+0.96 0.975 0.988 rg 177 405 166 36 re f
+.78 .83 .88 RG .55 w 177 405 166 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 428.70 Tm (Pengguna yang bukan anggota meminta) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 419.70 Tm (proyek, tugas, komentar, dan riwayat) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 410.70 Tm (status milik proyek lain.) Tj ET
+0.96 0.975 0.988 rg 343 405 155 36 re f
+.78 .83 .88 RG .55 w 343 405 155 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 428.70 Tm (Semua resource tersembunyi dengan HTTP) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 419.70 Tm (404.) Tj ET
+0.96 0.975 0.988 rg 498 405 220 36 re f
+.78 .83 .88 RG .55 w 498 405 220 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 428.70 Tm (Endpoint proyek, tugas, komentar, dan riwayat status) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 419.70 Tm (mengembalikan HTTP 404.) Tj ET
+0.96 0.975 0.988 rg 718 405 94 36 re f
+.78 .83 .88 RG .55 w 718 405 94 36 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 428.70 Tm (LULUS - lokal) Tj ET
+1 1 1 rg 30 375 30 30 re f
+.78 .83 .88 RG .55 w 30 375 30 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 392.70 Tm (3) Tj ET
+1 1 1 rg 60 375 117 30 re f
+.78 .83 .88 RG .55 w 60 375 117 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 392.70 Tm (Pembuat proyek menjadi PM) Tj ET
+1 1 1 rg 177 375 166 30 re f
+.78 .83 .88 RG .55 w 177 375 166 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 392.70 Tm (Pengguna terautentikasi membuat proyek) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 383.70 Tm (baru.) Tj ET
+1 1 1 rg 343 375 155 30 re f
+.78 .83 .88 RG .55 w 343 375 155 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 392.70 Tm (Proyek berhasil dibuat dan pembuat) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 383.70 Tm (menjadi PM proyek.) Tj ET
+1 1 1 rg 498 375 220 30 re f
+.78 .83 .88 RG .55 w 498 375 220 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 392.70 Tm (Pembuatan berhasil; projectRole pembuat bernilai) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 383.70 Tm (PROJECT_MANAGER.) Tj ET
+1 1 1 rg 718 375 94 30 re f
+.78 .83 .88 RG .55 w 718 375 94 30 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 392.70 Tm (LULUS - lokal) Tj ET
+0.96 0.975 0.988 rg 30 345 30 30 re f
+.78 .83 .88 RG .55 w 30 345 30 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 362.70 Tm (4) Tj ET
+0.96 0.975 0.988 rg 60 345 117 30 re f
+.78 .83 .88 RG .55 w 60 345 117 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 362.70 Tm (Batas hak anggota) Tj ET
+0.96 0.975 0.988 rg 177 345 166 30 re f
+.78 .83 .88 RG .55 w 177 345 166 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 362.70 Tm (Anggota biasa mencoba mengubah proyek,) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 353.70 Tm (menambah anggota, atau membuat tugas.) Tj ET
+0.96 0.975 0.988 rg 343 345 155 30 re f
+.78 .83 .88 RG .55 w 343 345 155 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 362.70 Tm (Aksi yang hanya untuk PM ditolak dengan) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 353.70 Tm (HTTP 403.) Tj ET
+0.96 0.975 0.988 rg 498 345 220 30 re f
+.78 .83 .88 RG .55 w 498 345 220 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 362.70 Tm (Aksi pengelolaan oleh anggota biasa menerima HTTP 403.) Tj ET
+0.96 0.975 0.988 rg 718 345 94 30 re f
+.78 .83 .88 RG .55 w 718 345 94 30 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 362.70 Tm (LULUS - lokal) Tj ET
+1 1 1 rg 30 315 30 30 re f
+.78 .83 .88 RG .55 w 30 315 30 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 332.70 Tm (5) Tj ET
+1 1 1 rg 60 315 117 30 re f
+.78 .83 .88 RG .55 w 60 315 117 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 332.70 Tm (Penanggung jawab bukan) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 323.70 Tm (anggota) Tj ET
+1 1 1 rg 177 315 166 30 re f
+.78 .83 .88 RG .55 w 177 315 166 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 332.70 Tm (PM membuat tugas dan menetapkan pengguna) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 323.70 Tm (luar proyek sebagai penanggung jawab.) Tj ET
+1 1 1 rg 343 315 155 30 re f
+.78 .83 .88 RG .55 w 343 315 155 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 332.70 Tm (Permintaan ditolak sebagai data tidak) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 323.70 Tm (valid dengan HTTP 400.) Tj ET
+1 1 1 rg 498 315 220 30 re f
+.78 .83 .88 RG .55 w 498 315 220 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 332.70 Tm (API mengembalikan HTTP 400.) Tj ET
+1 1 1 rg 718 315 94 30 re f
+.78 .83 .88 RG .55 w 718 315 94 30 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 332.70 Tm (LULUS - lokal) Tj ET
+0.400 0.470 0.550 rg BT /F1 7.00 Tf 1 0 0 1 30.00 18.00 Tm (Planora | Dokumen QA lokal - pengujian produksi/VPS tidak termasuk) Tj ET
+Q
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 9 0 R /F2 10 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 7862 >>
+stream
+q
+0.120 0.200 0.290 rg BT /F2 15.00 Tf 1 0 0 1 30.00 552.00 Tm (Matriks QA - Aturan Bisnis) Tj ET
+0.125 0.196 0.29 rg 30 513 30 24 re f
+.78 .83 .88 RG .55 w 30 513 30 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 34.00 524.50 Tm (No.) Tj ET
+0.125 0.196 0.29 rg 60 513 117 24 re f
+.78 .83 .88 RG .55 w 60 513 117 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 64.00 524.50 Tm (Skenario) Tj ET
+0.125 0.196 0.29 rg 177 513 166 24 re f
+.78 .83 .88 RG .55 w 177 513 166 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 181.00 524.50 Tm (Langkah) Tj ET
+0.125 0.196 0.29 rg 343 513 155 24 re f
+.78 .83 .88 RG .55 w 343 513 155 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 347.00 524.50 Tm (Hasil yang diharapkan) Tj ET
+0.125 0.196 0.29 rg 498 513 220 24 re f
+.78 .83 .88 RG .55 w 498 513 220 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 502.00 524.50 Tm (Hasil aktual) Tj ET
+0.125 0.196 0.29 rg 718 513 94 24 re f
+.78 .83 .88 RG .55 w 718 513 94 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 722.00 524.50 Tm (Status) Tj ET
+1 1 1 rg 30 477 30 36 re f
+.78 .83 .88 RG .55 w 30 477 30 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 500.70 Tm (6) Tj ET
+1 1 1 rg 60 477 117 36 re f
+.78 .83 .88 RG .55 w 60 477 117 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 500.70 Tm (Hak perubahan status tugas) Tj ET
+1 1 1 rg 177 477 166 36 re f
+.78 .83 .88 RG .55 w 177 477 166 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 500.70 Tm (Anggota yang tidak ditugaskan mencoba) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 491.70 Tm (mengubah status, lalu anggota yang) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 482.70 Tm (ditugaskan melakukannya.) Tj ET
+1 1 1 rg 343 477 155 36 re f
+.78 .83 .88 RG .55 w 343 477 155 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 500.70 Tm (Anggota tanpa penugasan menerima 403;) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 491.70 Tm (penanggung jawab boleh mengubah status) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 482.70 Tm (sesuai alur.) Tj ET
+1 1 1 rg 498 477 220 36 re f
+.78 .83 .88 RG .55 w 498 477 220 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 500.70 Tm (Anggota tanpa penugasan menerima HTTP 403; penanggung) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 491.70 Tm (jawab berhasil mengubah status.) Tj ET
+1 1 1 rg 718 477 94 36 re f
+.78 .83 .88 RG .55 w 718 477 94 36 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 500.70 Tm (LULUS - lokal) Tj ET
+0.96 0.975 0.988 rg 30 441 30 36 re f
+.78 .83 .88 RG .55 w 30 441 30 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 464.70 Tm (7) Tj ET
+0.96 0.975 0.988 rg 60 441 117 36 re f
+.78 .83 .88 RG .55 w 60 441 117 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 464.70 Tm (Audit log perubahan status) Tj ET
+0.96 0.975 0.988 rg 177 441 166 36 re f
+.78 .83 .88 RG .55 w 177 441 166 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 464.70 Tm (Penanggung jawab mengubah TODO ke) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 455.70 Tm (IN_PROGRESS lalu DONE; periksa riwayat) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 446.70 Tm (tugas.) Tj ET
+0.96 0.975 0.988 rg 343 441 155 36 re f
+.78 .83 .88 RG .55 w 343 441 155 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 464.70 Tm (Dua log memuat status lama/baru,) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 455.70 Tm (pelaku, dan waktu perubahan.) Tj ET
+0.96 0.975 0.988 rg 498 441 220 36 re f
+.78 .83 .88 RG .55 w 498 441 220 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 464.70 Tm (Dua transisi tercatat berurutan; kedua log memuat pelaku) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 455.70 Tm (dan timestamp yang valid.) Tj ET
+0.96 0.975 0.988 rg 718 441 94 36 re f
+.78 .83 .88 RG .55 w 718 441 94 36 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 464.70 Tm (LULUS - lokal) Tj ET
+1 1 1 rg 30 411 30 30 re f
+.78 .83 .88 RG .55 w 30 411 30 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 428.70 Tm (8) Tj ET
+1 1 1 rg 60 411 117 30 re f
+.78 .83 .88 RG .55 w 60 411 117 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 428.70 Tm (Transisi status tidak valid) Tj ET
+1 1 1 rg 177 411 166 30 re f
+.78 .83 .88 RG .55 w 177 411 166 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 428.70 Tm (Penanggung jawab mencoba mengubah TODO) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 419.70 Tm (langsung menjadi DONE.) Tj ET
+1 1 1 rg 343 411 155 30 re f
+.78 .83 .88 RG .55 w 343 411 155 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 428.70 Tm (Permintaan ditolak dengan HTTP 409.) Tj ET
+1 1 1 rg 498 411 220 30 re f
+.78 .83 .88 RG .55 w 498 411 220 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 428.70 Tm (API mengembalikan HTTP 409.) Tj ET
+1 1 1 rg 718 411 94 30 re f
+.78 .83 .88 RG .55 w 718 411 94 30 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 428.70 Tm (LULUS - lokal) Tj ET
+0.96 0.975 0.988 rg 30 375 30 36 re f
+.78 .83 .88 RG .55 w 30 375 30 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 398.70 Tm (9) Tj ET
+0.96 0.975 0.988 rg 60 375 117 36 re f
+.78 .83 .88 RG .55 w 60 375 117 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 398.70 Tm (Perubahan status bersamaan) Tj ET
+0.96 0.975 0.988 rg 177 375 166 36 re f
+.78 .83 .88 RG .55 w 177 375 166 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 398.70 Tm (Kirim dua permintaan identik untuk) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 389.70 Tm (mengubah status tugas secara bersamaan.) Tj ET
+0.96 0.975 0.988 rg 343 375 155 36 re f
+.78 .83 .88 RG .55 w 343 375 155 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 398.70 Tm (Tepat satu permintaan berhasil, satu) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 389.70 Tm (menerima 409, dan hanya satu log) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 380.70 Tm (tercatat.) Tj ET
+0.96 0.975 0.988 rg 498 375 220 36 re f
+.78 .83 .88 RG .55 w 498 375 220 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 398.70 Tm (Satu permintaan menerima HTTP 200, satu HTTP 409, dan) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 389.70 Tm (satu log status tercatat.) Tj ET
+0.96 0.975 0.988 rg 718 375 94 36 re f
+.78 .83 .88 RG .55 w 718 375 94 36 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 398.70 Tm (LULUS - lokal) Tj ET
+1 1 1 rg 30 345 30 30 re f
+.78 .83 .88 RG .55 w 30 345 30 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 362.70 Tm (10) Tj ET
+1 1 1 rg 60 345 117 30 re f
+.78 .83 .88 RG .55 w 60 345 117 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 362.70 Tm (PM terakhir) Tj ET
+1 1 1 rg 177 345 166 30 re f
+.78 .83 .88 RG .55 w 177 345 166 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 362.70 Tm (PM terakhir mencoba menurunkan role atau) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 353.70 Tm (keluar dari proyek.) Tj ET
+1 1 1 rg 343 345 155 30 re f
+.78 .83 .88 RG .55 w 343 345 155 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 362.70 Tm (Perubahan ditolak dengan HTTP 409 agar) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 353.70 Tm (proyek tetap memiliki PM.) Tj ET
+1 1 1 rg 498 345 220 30 re f
+.78 .83 .88 RG .55 w 498 345 220 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 362.70 Tm (Penurunan role dan keluar oleh PM terakhir menerima HTTP) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 353.70 Tm (409.) Tj ET
+1 1 1 rg 718 345 94 30 re f
+.78 .83 .88 RG .55 w 718 345 94 30 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 362.70 Tm (LULUS - lokal) Tj ET
+0.400 0.470 0.550 rg BT /F1 7.00 Tf 1 0 0 1 30.00 18.00 Tm (Planora | Dokumen QA lokal - pengujian produksi/VPS tidak termasuk) Tj ET
+Q
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 9 0 R /F2 10 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 8916 >>
+stream
+q
+0.120 0.200 0.290 rg BT /F2 15.00 Tf 1 0 0 1 30.00 552.00 Tm (Matriks QA - Progres, Komentar, dan Antarmuka) Tj ET
+0.125 0.196 0.29 rg 30 513 30 24 re f
+.78 .83 .88 RG .55 w 30 513 30 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 34.00 524.50 Tm (No.) Tj ET
+0.125 0.196 0.29 rg 60 513 117 24 re f
+.78 .83 .88 RG .55 w 60 513 117 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 64.00 524.50 Tm (Skenario) Tj ET
+0.125 0.196 0.29 rg 177 513 166 24 re f
+.78 .83 .88 RG .55 w 177 513 166 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 181.00 524.50 Tm (Langkah) Tj ET
+0.125 0.196 0.29 rg 343 513 155 24 re f
+.78 .83 .88 RG .55 w 343 513 155 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 347.00 524.50 Tm (Hasil yang diharapkan) Tj ET
+0.125 0.196 0.29 rg 498 513 220 24 re f
+.78 .83 .88 RG .55 w 498 513 220 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 502.00 524.50 Tm (Hasil aktual) Tj ET
+0.125 0.196 0.29 rg 718 513 94 24 re f
+.78 .83 .88 RG .55 w 718 513 94 24 re S
+1.000 1.000 1.000 rg BT /F2 7.50 Tf 1 0 0 1 722.00 524.50 Tm (Status) Tj ET
+1 1 1 rg 30 483 30 30 re f
+.78 .83 .88 RG .55 w 30 483 30 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 500.70 Tm (11) Tj ET
+1 1 1 rg 60 483 117 30 re f
+.78 .83 .88 RG .55 w 60 483 117 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 500.70 Tm (Anggota dengan tugas aktif) Tj ET
+1 1 1 rg 177 483 166 30 re f
+.78 .83 .88 RG .55 w 177 483 166 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 500.70 Tm (PM mencoba mengeluarkan anggota yang masih) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 491.70 Tm (memiliki tugas aktif.) Tj ET
+1 1 1 rg 343 483 155 30 re f
+.78 .83 .88 RG .55 w 343 483 155 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 500.70 Tm (Pengeluaran ditolak dengan HTTP 409) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 491.70 Tm (sampai tugas ditugaskan ulang.) Tj ET
+1 1 1 rg 498 483 220 30 re f
+.78 .83 .88 RG .55 w 498 483 220 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 500.70 Tm (API mengembalikan HTTP 409.) Tj ET
+1 1 1 rg 718 483 94 30 re f
+.78 .83 .88 RG .55 w 718 483 94 30 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 500.70 Tm (LULUS - lokal) Tj ET
+0.96 0.975 0.988 rg 30 447 30 36 re f
+.78 .83 .88 RG .55 w 30 447 30 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 470.70 Tm (12) Tj ET
+0.96 0.975 0.988 rg 60 447 117 36 re f
+.78 .83 .88 RG .55 w 60 447 117 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 470.70 Tm (Konsistensi progres) Tj ET
+0.96 0.975 0.988 rg 177 447 166 36 re f
+.78 .83 .88 RG .55 w 177 447 166 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 470.70 Tm (Selesaikan sebagian tugas; bandingkan) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 461.70 Tm (ringkasan progres daftar proyek dan) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 452.70 Tm (endpoint /progress.) Tj ET
+0.96 0.975 0.988 rg 343 447 155 36 re f
+.78 .83 .88 RG .55 w 343 447 155 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 470.70 Tm (Kedua angka sesuai hitungan tugas) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 461.70 Tm (selesai secara manual.) Tj ET
+0.96 0.975 0.988 rg 498 447 220 36 re f
+.78 .83 .88 RG .55 w 498 447 220 36 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 470.70 Tm (Dari 2 tugas, 1 DONE; endpoint progres melaporkan 50%) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 461.70 Tm (dan hitungan status yang sesuai.) Tj ET
+0.96 0.975 0.988 rg 718 447 94 36 re f
+.78 .83 .88 RG .55 w 718 447 94 36 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 470.70 Tm (LULUS - lokal) Tj ET
+1 1 1 rg 30 417 30 30 re f
+.78 .83 .88 RG .55 w 30 417 30 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 434.70 Tm (13) Tj ET
+1 1 1 rg 60 417 117 30 re f
+.78 .83 .88 RG .55 w 60 417 117 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 434.70 Tm (Kepemilikan komentar) Tj ET
+1 1 1 rg 177 417 166 30 re f
+.78 .83 .88 RG .55 w 177 417 166 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 434.70 Tm (Pengguna lain mencoba mengubah dan) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 425.70 Tm (menghapus komentar proyek maupun tugas.) Tj ET
+1 1 1 rg 343 417 155 30 re f
+.78 .83 .88 RG .55 w 343 417 155 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 434.70 Tm (Aksi terhadap komentar milik orang lain) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 425.70 Tm (ditolak dengan HTTP 403.) Tj ET
+1 1 1 rg 498 417 220 30 re f
+.78 .83 .88 RG .55 w 498 417 220 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 434.70 Tm (Edit dan hapus komentar proyek serta tugas oleh non-) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 425.70 Tm (pembuat menerima HTTP 403.) Tj ET
+1 1 1 rg 718 417 94 30 re f
+.78 .83 .88 RG .55 w 718 417 94 30 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 434.70 Tm (LULUS - lokal) Tj ET
+0.96 0.975 0.988 rg 30 363 30 54 re f
+.78 .83 .88 RG .55 w 30 363 30 54 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 404.70 Tm (14) Tj ET
+0.96 0.975 0.988 rg 60 363 117 54 re f
+.78 .83 .88 RG .55 w 60 363 117 54 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 404.70 Tm (Responsivitas antarmuka) Tj ET
+0.96 0.975 0.988 rg 177 363 166 54 re f
+.78 .83 .88 RG .55 w 177 363 166 54 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 404.70 Tm (Buka 7 halaman terautentikasi dan 4) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 395.70 Tm (halaman autentikasi pada viewport 360 px,) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 386.70 Tm (768 px, dan 1280 px; ukur lebar dokumen) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 377.70 Tm (dan periksa visual halaman detail proyek) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 368.70 Tm (pada 360 px.) Tj ET
+0.96 0.975 0.988 rg 343 363 155 54 re f
+.78 .83 .88 RG .55 w 343 363 155 54 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 404.70 Tm (Halaman tidak mengalami overflow) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 395.70 Tm (horizontal dan kontrol utama tetap) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 386.70 Tm (dapat ditampilkan.) Tj ET
+0.96 0.975 0.988 rg 498 363 220 54 re f
+.78 .83 .88 RG .55 w 498 363 220 54 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 404.70 Tm (Tidak ada overflow horizontal pada 33 kombinasi halaman) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 395.70 Tm (dan viewport; halaman detail proyek diperiksa visual) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 386.70 Tm (pada 360 px.) Tj ET
+0.96 0.975 0.988 rg 718 363 94 54 re f
+.78 .83 .88 RG .55 w 718 363 94 54 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 404.70 Tm (LULUS - lokal) Tj ET
+1 1 1 rg 30 333 30 30 re f
+.78 .83 .88 RG .55 w 30 333 30 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 34.00 350.70 Tm (15) Tj ET
+1 1 1 rg 60 333 117 30 re f
+.78 .83 .88 RG .55 w 60 333 117 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 64.00 350.70 Tm (Validasi registrasi) Tj ET
+1 1 1 rg 177 333 166 30 re f
+.78 .83 .88 RG .55 w 177 333 166 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 350.70 Tm (Registrasi dengan email duplikat, kata) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 181.00 341.70 Tm (sandi pendek, dan kata sandi 73 byte.) Tj ET
+1 1 1 rg 343 333 155 30 re f
+.78 .83 .88 RG .55 w 343 333 155 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 350.70 Tm (Email duplikat ditolak dengan 409; kata) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 347.00 341.70 Tm (sandi tidak valid ditolak dengan 400.) Tj ET
+1 1 1 rg 498 333 220 30 re f
+.78 .83 .88 RG .55 w 498 333 220 30 re S
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 350.70 Tm (Email duplikat menerima HTTP 409; kata sandi pendek dan) Tj ET
+0.140 0.200 0.280 rg BT /F1 7.30 Tf 1 0 0 1 502.00 341.70 Tm (73 byte menerima HTTP 400.) Tj ET
+1 1 1 rg 718 333 94 30 re f
+.78 .83 .88 RG .55 w 718 333 94 30 re S
+0.160 0.420 0.250 rg BT /F2 7.30 Tf 1 0 0 1 722.00 350.70 Tm (LULUS - lokal) Tj ET
+0.120 0.200 0.290 rg BT /F2 12.00 Tf 1 0 0 1 30.00 308.00 Tm (Ringkasan Verifikasi) Tj ET
+0.330 0.400 0.490 rg BT /F1 8.00 Tf 1 0 0 1 30.00 293.00 Tm (Backend unit test: 7 lulus. Build TypeScript: lulus. Tes integrasi role: 1 lulus pada database sementara terisolasi.) Tj ET
+0.330 0.400 0.490 rg BT /F1 8.00 Tf 1 0 0 1 30.00 281.00 Tm (Frontend lint/build lulus; semua halaman utama dan autentikasi diuji pada 360 px, 768 px, dan 1280 px tanpa overflow horizontal.) Tj ET
+0.330 0.400 0.490 rg BT /F1 8.00 Tf 1 0 0 1 30.00 269.00 Tm (Pengujian produksi atau VPS sengaja tidak dilakukan sesuai batas pekerjaan \(deployment dikecualikan\).) Tj ET
+0.400 0.470 0.550 rg BT /F1 7.00 Tf 1 0 0 1 30.00 18.00 Tm (Planora | Dokumen QA lokal - pengujian produksi/VPS tidak termasuk) Tj ET
+Q
+endstream
+endobj
+9 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+10 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000022 00000 n 
+0000000071 00000 n 
+0000000140 00000 n 
+0000000277 00000 n 
+0000008308 00000 n 
+0000008445 00000 n 
+0000016358 00000 n 
+0000016495 00000 n 
+0000025462 00000 n 
+0000025559 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+25662
+%%EOF

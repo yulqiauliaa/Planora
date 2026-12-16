@@ -18,6 +18,141 @@ const memberCandidateRateLimit = rateLimit({
   message: { error: { code: 'RATE_LIMITED', message: 'Terlalu banyak pencarian anggota. Coba lagi nanti.' } },
 });
 
+/**
+ * @openapi
+ * tags:
+ *   - name: Projects
+ *     description: Project access, membership, and project-level roles
+ * /api/projects:
+ *   get:
+ *     tags: [Projects]
+ *     summary: List projects for the authenticated user
+ *     responses:
+ *       '200': { description: Projects with the current user's role and progress }
+ *       '401': { description: Authentication required }
+ *   post:
+ *     tags: [Projects]
+ *     summary: Create a project
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name]
+ *             properties:
+ *               name: { type: string, maxLength: 150 }
+ *               description: { type: string }
+ *     responses:
+ *       '201': { description: Project created; creator is its first project manager }
+ *       '400': { description: Invalid project data }
+ *       '401': { description: Authentication required }
+ * /api/projects/{projectId}:
+ *   parameters:
+ *     - $ref: '#/components/parameters/ProjectId'
+ *   get:
+ *     tags: [Projects]
+ *     summary: Get a project the user belongs to
+ *     responses:
+ *       '200': { description: Project details and the user's project role }
+ *       '401': { description: Authentication required }
+ *       '404': { description: Project not found or inaccessible }
+ *   patch:
+ *     tags: [Projects]
+ *     summary: Update project details
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name: { type: string, maxLength: 150 }
+ *               description: { type: string, nullable: true }
+ *     responses:
+ *       '200': { description: Project updated }
+ *       '400': { description: Invalid project data }
+ *       '403': { description: Project manager role required }
+ *       '404': { description: Project not found or inaccessible }
+ *   delete:
+ *     tags: [Projects]
+ *     summary: Archive a project
+ *     description: Any project manager of the project may archive it.
+ *     responses:
+ *       '204': { description: Project archived }
+ *       '403': { description: Project manager role required }
+ *       '404': { description: Project not found or inaccessible }
+ * /api/projects/{projectId}/member-candidates:
+ *   get:
+ *     tags: [Projects]
+ *     summary: Search accounts that can be added to a project
+ *     parameters:
+ *       - $ref: '#/components/parameters/ProjectId'
+ *       - name: search
+ *         in: query
+ *         required: true
+ *         schema: { type: string, minLength: 2 }
+ *     responses:
+ *       '200': { description: Matching accounts without authentication data }
+ *       '403': { description: Project manager role required }
+ *       '404': { description: Project not found or inaccessible }
+ *       '429': { description: Search rate limit reached }
+ * /api/projects/{projectId}/members:
+ *   parameters:
+ *     - $ref: '#/components/parameters/ProjectId'
+ *   get:
+ *     tags: [Projects]
+ *     summary: List project members and their project roles
+ *     responses:
+ *       '200': { description: Project members returned }
+ *       '404': { description: Project not found or inaccessible }
+ *   post:
+ *     tags: [Projects]
+ *     summary: Add a team member to a project
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [userId]
+ *             properties:
+ *               userId: { type: string }
+ *     responses:
+ *       '201': { description: User added as a team member }
+ *       '403': { description: Project manager role required }
+ *       '404': { description: Project or account not found }
+ *       '409': { description: User is already a project member }
+ * /api/projects/{projectId}/members/{userId}:
+ *   parameters:
+ *     - $ref: '#/components/parameters/ProjectId'
+ *     - $ref: '#/components/parameters/UserId'
+ *   patch:
+ *     tags: [Projects]
+ *     summary: Change a member's project role
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [role]
+ *             properties:
+ *               role: { type: string, enum: [PROJECT_MANAGER, TEAM_MEMBER] }
+ *     responses:
+ *       '200': { description: Project role updated }
+ *       '403': { description: Project manager role required }
+ *       '404': { description: Membership not found }
+ *       '409': { description: Project must retain a project manager }
+ *   delete:
+ *     tags: [Projects]
+ *     summary: Remove a member or leave a project
+ *     responses:
+ *       '204': { description: Membership removed }
+ *       '403': { description: Project manager role required to remove another member }
+ *       '404': { description: Membership not found }
+ *       '409': { description: Last project manager or active assignments prevent removal }
+ */
 async function serializableProjectMutation<T>(
   operation: (transaction: Prisma.TransactionClient) => Promise<T>,
 ): Promise<T> {
@@ -317,19 +452,7 @@ router.patch('/:projectId', async (req, res, next) => {
 router.delete('/:projectId', async (req, res, next) => {
   try {
     const auth = requireAuth(req);
-    const project = await requireProjectManager(req.params.projectId, auth.userId);
-    const creatorMembership = await prisma.projectMember.findUnique({
-      where: {
-        projectId_userId: {
-          projectId: req.params.projectId,
-          userId: project.createdById,
-        },
-      },
-      select: { role: true },
-    });
-    if (creatorMembership && project.createdById !== auth.userId) {
-      throw forbidden('Hanya Project Manager pembuat proyek yang dapat mengarsipkannya.');
-    }
+    await requireProjectManager(req.params.projectId, auth.userId);
     await prisma.project.update({
       where: { id: req.params.projectId },
       data: { deletedAt: new Date() },

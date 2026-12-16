@@ -17,9 +17,11 @@
 - Role Project Manager dan Anggota Tim berlaku pada keanggotaan proyek, bukan akun; satu pengguna dapat memiliki role berbeda pada proyek berbeda.
 - Semua pengguna terautentikasi dapat membuat proyek dan pembuat otomatis menjadi Project Manager proyek tersebut.
 - Hanya anggota proyek yang dapat mengakses proyek internal; aksi pengelolaan dibatasi kepada Project Manager proyek.
-- Setiap proyek aktif harus memiliki minimal satu Project Manager.
+- Project Manager mana pun pada proyek dapat mengarsipkan proyek; pengarsipan dan penghapusan tugas menggunakan soft delete agar riwayat tetap tersimpan.
+- Project Manager dapat mengubah role anggota proyek atau mengeluarkan anggota; anggota dapat keluar sendiri. Proyek aktif harus selalu memiliki minimal satu Project Manager.
 - Project Manager proyek mengelola tugas dan penugasan; anggota dapat mengubah status tugas yang ditugaskan kepadanya.
-- Setiap perubahan status harus tercatat.
+- Transisi status yang diizinkan adalah `TODO` → `IN_PROGRESS`, `IN_PROGRESS` → `TODO` atau `DONE`, dan `DONE` → `IN_PROGRESS`.
+- Setiap perubahan status dan pencatatan riwayat harus terjadi secara atomik.
 - Komentar hanya dapat diubah atau dihapus oleh pembuatnya.
 
 ## 3. Fitur Wajib
@@ -54,6 +56,7 @@ Setiap proyek wajib memiliki frontend, backend, database, sistem login, hak akse
 - Frontend menggunakan Tailwind CSS 4 sebagai satu-satunya sistem styling; seluruh tampilan aplikasi memakai utility classes Tailwind.
 - Backend menggunakan Laravel, Express, Django, atau FastAPI (pilihan: Express 5 dengan Node.js dan TypeScript).
 - Database menggunakan MySQL, MariaDB, atau PostgreSQL (pilihan: PostgreSQL 16 dengan Prisma ORM 6).
+- Kontrak endpoint tersedia melalui dokumentasi OpenAPI/Swagger pada `/api-docs`.
 - Git dan GitHub (pilihan: Git dan GitHub).
 - Docker dan Docker Compose (pilihan: Docker dan Docker Compose).
 - VPS Linux, domain, dan HTTPS (target deployment: VPS Linux dengan domain atau subdomain dan HTTPS).
